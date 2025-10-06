@@ -1,0 +1,160 @@
+#!/usr/bin/bash
+
+
+#	files' path list, name
+
+cnt=0
+declare -a path_list
+declare -a name_list
+
+file_list(){
+	local cur_dir=$1	
+	local list=($(ls $cur_dir))
+		
+	for name in ${list[@]}
+	do
+		local path="$cur_dir/$name"
+		
+		if [ -d $path ]; then
+			file_list $path
+		elif [ -f $path ]; then
+			path_list[$cnt]=$path
+			name_list[$cnt]=$name
+			cnt=`expr $cnt + 1`
+		else echo "$path pay i nai :v"
+		fi
+	done
+}
+
+
+
+
+
+
+#	loading inputs
+
+case $# in
+	0) 	echo "Invalid format!"
+		echo "Correct format: ./offline \"input path\" \"working_dir\""
+		exit 0;;
+	1) 	inp=$1 
+		temp=$0
+		temp=${temp:1:${#temp}}
+		readarray -d / -t tempp <<< $temp
+		
+		if [ ${#tempp[@]} -eq 2 ]; then
+			working_dir=$(pwd)
+		else	
+			working_dir=${tempp[1]}
+			for ((i=2; i<${#tempp[@]}-1; i++))
+			do
+				working_dir="$working_dir/${tempp[$i]}"
+			done
+		fi
+		;;
+	*) 	inp=$1 working_dir=$2 ;;
+esac
+
+
+
+
+
+
+
+#	loading ignored file types
+
+if ! [ -e $inp ]; then
+	echo "Invalid input file"
+	exit 0
+fi
+
+declare -a ignored_types
+
+v=0
+while read line
+do
+	ignored_types[$v]=$line
+	v=`expr $v + 1`
+done < $inp
+
+
+
+
+
+
+#	listing file names
+
+file_list $working_dir
+
+ignored=0
+tar_dir="$working_dir/../output_dir/"
+rm -rf $tar_dir
+mkdir -p $tar_dir
+
+
+for ((i=0; i<${#path_list[@]}; i++))
+do
+	
+	readarray -d . -t ss <<< ${name_list[$i]}
+	
+	if (( ${#ss[@]} > 1 )); then
+		ext=${ss[ $((${#ss[@]} - 1)) ]}
+		ext=${ext::-1}
+	else ext="others"
+	fi
+	
+	copy=1
+
+	for i_ext in ${ignored_types[@]}
+	do
+		i_ext=${i_ext::-1}
+		
+		if [ $ext = $i_ext ]; then
+			copy=0
+			((ignored++))
+			break;
+		fi
+	done
+
+	if ((copy == 1)); then		
+		tar="$tar_dir/$ext"
+		
+		if ! [ -e $tar ] || ! [ -d $tar ]; then
+			rm -rf $tar
+			mkdir -p $tar
+			touch "$tar/desc_$ext.txt"
+		fi
+		
+		echo ${path_list[$i]} >> "$tar/desc_$ext.txt"
+		cp -n ${path_list[$i]} "$tar/${name_list[$i]}"
+	fi
+
+done
+
+
+csv="$tar_dir/../output.csv"
+rm -rf $csv
+touch $csv
+
+exts=($(ls $tar_dir))
+	
+echo "file_type,no_of_files" >> $csv
+
+for ext in ${exts[@]}
+do
+	bleh=($(ls "$tar_dir/$ext"))
+	echo "$ext, $((${#bleh[@]} - 1))" >> $csv
+done
+
+echo "ignored, $ignored" >> $csv
+
+
+
+
+
+
+
+
+
+
+

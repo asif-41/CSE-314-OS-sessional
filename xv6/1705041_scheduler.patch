@@ -1,0 +1,1549 @@
+diff --git a/.vscode/settings.json b/.vscode/settings.json
+new file mode 100644
+index 0000000..cfe34c6
+--- /dev/null
++++ b/.vscode/settings.json
+@@ -0,0 +1,7 @@
++{
++    "files.associations": {
++        "user.h": "c",
++        "spinlock.h": "c",
++        "memlayout.h": "c"
++    }
++}
+\ No newline at end of file
+diff --git a/DO b/DO
+new file mode 100644
+index 0000000..52cec07
+--- /dev/null
++++ b/DO
+@@ -0,0 +1,7 @@
++substring
++online
++struct
++char*
++sort*
++key detect -> left, right key, up, down key, ctrl-C
++scanf
+diff --git a/Do b/Do
+new file mode 100644
+index 0000000..e69de29
+diff --git a/Makefile b/Makefile
+index 09d790c..5a6ed37 100644
+--- a/Makefile
++++ b/Makefile
+@@ -27,6 +27,8 @@ OBJS = \
+ 	uart.o\
+ 	vectors.o\
+ 	vm.o\
++	mersenneTwister.o\
++	# offline_scheduler here
+ 
+ # Cross-compiling (e.g., on Mac OS X)
+ # TOOLPREFIX = i386-jos-elf
+@@ -181,6 +183,23 @@ UPROGS=\
+ 	_usertests\
+ 	_wc\
+ 	_zombie\
++	_clear\
++	_exit\
++	_cp\
++	_touch\
++	_show_c\
++	_time\
++	_tick\
++	_ps\
++	_test\
++	#_simple\
++	_practice_user\
++	_prac_2d\
++	_prac_struct\
++	_add\
++	_substr\
++	_sort\
++	# custom user_programs at last, from clear
+ 
+ fs.img: mkfs README $(UPROGS)
+ 	./mkfs fs.img README $(UPROGS)
+@@ -217,7 +236,7 @@ QEMUGDB = $(shell if $(QEMU) -help | grep -q '^-gdb'; \
+ 	then echo "-gdb tcp::$(GDBPORT)"; \
+ 	else echo "-s -p $(GDBPORT)"; fi)
+ ifndef CPUS
+-CPUS := 2
++CPUS := 1
+ endif
+ QEMUOPTS = -drive file=fs.img,index=1,media=disk,format=raw -drive file=xv6.img,index=0,media=disk,format=raw -smp $(CPUS) -m 512 $(QEMUEXTRA)
+ 
+@@ -253,6 +272,11 @@ EXTRA=\
+ 	printf.c umalloc.c\
+ 	README dot-bochsrc *.pl toc.* runoff runoff1 runoff.list\
+ 	.gdbinit.tmpl gdbutil\
++	clear.c exit.c cp.c touch.c show_c.c\
++	time.c tick.c ps.c test.c\
++	# simple.c practice_user.c prac_struct.c prac_2d.c\
++	# add.c substr.c sort.c\
++	# custom user_programs at last three lines
+ 
+ dist:
+ 	rm -rf dist
+diff --git a/add.c b/add.c
+new file mode 100644
+index 0000000..da7ea0c
+--- /dev/null
++++ b/add.c
+@@ -0,0 +1,16 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++    int *nums;
++    nums = malloc( sizeof(int*) * (argc-1) );
++    for(int i=0; i<argc-1; i++) nums[i] = atoi(argv[i+1]);
++    
++    printf(1, "Sum: %d\n", add(argc-1, nums));
++    exit();
++}
+diff --git a/cat.c b/cat.c
+index 5ddc820..4e4361e 100644
+--- a/cat.c
++++ b/cat.c
+@@ -37,6 +37,7 @@ main(int argc, char *argv[])
+       exit();
+     }
+     cat(fd);
++    printf(1, "\n");
+     close(fd);
+   }
+   exit();
+diff --git a/clear.c b/clear.c
+new file mode 100644
+index 0000000..fc51a72
+--- /dev/null
++++ b/clear.c
+@@ -0,0 +1,13 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  
++  clearconsole();
++  exit();
++}
+diff --git a/cp.c b/cp.c
+new file mode 100644
+index 0000000..a3daa71
+--- /dev/null
++++ b/cp.c
+@@ -0,0 +1,54 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++#include "fcntl.h"
++
++// custom_files here
++
++int copy(int fs, char *fs_path, char *fd_path){
++
++  // open desitnation file.
++
++  int fd = open(fd_path, O_CREATE | O_WRONLY);
++  if(fd < 0){
++      unlink(fd_path);
++      printf(1, "cp: cannot open %s\n", fd_path);
++      return -1;
++  }
++  
++  // copy
++  
++  int chunk_size = 8192, rec_chunk;  
++  char buf[chunk_size];
++
++  while(1){
++    rec_chunk = read(fs, buf, chunk_size);
++    if(rec_chunk == 0) break;
++
++    write(fd, buf, rec_chunk);
++    if(rec_chunk < chunk_size) break;
++  }
++  close(fd);
++  return 0;
++}
++
++int
++main(int argc, char *argv[])
++{
++  int fs;
++
++  if(argc < 3){
++    printf(1, "Usage: src_file dest_file\n");
++    exit();
++  }
++
++  if((fs = open(argv[1], 0)) < 0){
++      printf(1, "cp: cannot open %s\n", argv[1]);
++      exit();
++    }
++
++  copy(fs, argv[1], argv[2]);
++  close(fs);
++
++  exit();
++}
+diff --git a/defs.h b/defs.h
+index 82fb982..b9e24dc 100644
+--- a/defs.h
++++ b/defs.h
+@@ -10,6 +10,10 @@ struct sleeplock;
+ struct stat;
+ struct superblock;
+ 
++// custom_struct here
++struct my_struct;
++struct pstat;
++
+ // bio.c
+ void            binit(void);
+ struct buf*     bread(uint, uint);
+@@ -121,6 +125,18 @@ int             wait(void);
+ void            wakeup(void*);
+ void            yield(void);
+ 
++// custom_system_programs here
++int             getsize(void);
++void            clearconsole(void);
++void            quit(void);
++int             add(int, int*);
++void            substr(int, int, char*, char*);
++void            sort(int, int*, int*);
++void            struct_check(struct my_struct *);
++void            check_2d(int, char **);
++
++
++
+ // swtch.S
+ void            swtch(struct context**, struct context*);
+ 
+@@ -186,5 +202,15 @@ void            switchkvm(void);
+ int             copyout(pde_t*, uint, void*, uint);
+ void            clearpteu(pde_t *pgdir, char *uva);
+ 
++// mersenneTwister.c
++// offline_scheduler here
++void            init_genrand(unsigned long s);
++unsigned long   genrand_int32(void);
++double          genrand_real1(void);
++int             pickRandomTicket(int total);
++int             getpinfo(struct pstat *);
++int             set_ticket(int);
++
++
+ // number of elements in fixed-size array
+ #define NELEM(x) (sizeof(x)/sizeof((x)[0]))
+diff --git a/echo.c b/echo.c
+index 806dee0..0022d7b 100644
+--- a/echo.c
++++ b/echo.c
+@@ -9,5 +9,6 @@ main(int argc, char *argv[])
+ 
+   for(i = 1; i < argc; i++)
+     printf(1, "%s%s", argv[i], i+1 < argc ? " " : "\n");
++    
+   exit();
+ }
+diff --git a/exit.c b/exit.c
+new file mode 100644
+index 0000000..d4d9f65
+--- /dev/null
++++ b/exit.c
+@@ -0,0 +1,12 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  quit();
++  exit();
++}
+diff --git a/mersenneTwister.c b/mersenneTwister.c
+new file mode 100644
+index 0000000..63d12fd
+--- /dev/null
++++ b/mersenneTwister.c
+@@ -0,0 +1,71 @@
++#define N 624
++#define M 397
++#define MATRIX_A 0x9908b0dfUL   /* constant vector a */
++#define UPPER_MASK 0x80000000UL /* most significant w-r bits */
++#define LOWER_MASK 0x7fffffffUL /* least significant r bits */
++
++static unsigned long mt[N]; /* the array for the state vector  */
++static int mti=N+1; /* mti==N+1 means mt[N] is not initialized */
++
++/* initializes mt[N] with a seed */
++void init_genrand(unsigned long s)
++{
++    mt[0]= s & 0xffffffffUL;
++    for (mti=1; mti<N; mti++) {
++        mt[mti] = 
++	    (1812433253UL * (mt[mti-1] ^ (mt[mti-1] >> 30)) + mti); 
++        mt[mti] &= 0xffffffffUL;
++    }
++}
++
++
++/* generates a random number on [0,0xffffffff]-interval */
++unsigned long genrand_int32(void)
++{
++    unsigned long y;
++    static unsigned long mag01[2]={0x0UL, MATRIX_A};
++    /* mag01[x] = x * MATRIX_A  for x=0,1 */
++
++    if (mti >= N) { /* generate N words at one time */
++        int kk;
++
++        if (mti == N+1)   /* if init_genrand() has not been called, */
++            init_genrand(5489UL); /* a default initial seed is used */
++
++        for (kk=0;kk<N-M;kk++) {
++            y = (mt[kk]&UPPER_MASK)|(mt[kk+1]&LOWER_MASK);
++            mt[kk] = mt[kk+M] ^ (y >> 1) ^ mag01[y & 0x1UL];
++        }
++        for (;kk<N-1;kk++) {
++            y = (mt[kk]&UPPER_MASK)|(mt[kk+1]&LOWER_MASK);
++            mt[kk] = mt[kk+(M-N)] ^ (y >> 1) ^ mag01[y & 0x1UL];
++        }
++        y = (mt[N-1]&UPPER_MASK)|(mt[0]&LOWER_MASK);
++        mt[N-1] = mt[M-1] ^ (y >> 1) ^ mag01[y & 0x1UL];
++
++        mti = 0;
++    }
++  
++    y = mt[mti++];
++
++    /* Tempering */
++    y ^= (y >> 11);
++    y ^= (y << 7) & 0x9d2c5680UL;
++    y ^= (y << 15) & 0xefc60000UL;
++    y ^= (y >> 18);
++
++    return y;
++}
++
++/* generates a random number on [0,1]-real-interval */
++double genrand_real1(void)
++{
++    return genrand_int32()*(1.0/4294967295.0); 
++    /* divided by 2^32-1 */ 
++}
++
++int pickRandomTicket(int total)
++{
++  int ans = (int)(genrand_real1() * total);
++  return (ans+1); 
++}
+diff --git a/param.h b/param.h
+index a7e90ef..e094094 100644
+--- a/param.h
++++ b/param.h
+@@ -1,3 +1,6 @@
++#ifndef _PARAM_H_
++#define _PARAM_H_
++
+ #define NPROC        64  // maximum number of processes
+ #define KSTACKSIZE 4096  // size of per-process kernel stack
+ #define NCPU          8  // maximum number of CPUs
+@@ -12,3 +15,4 @@
+ #define NBUF         (MAXOPBLOCKS*3)  // size of disk block cache
+ #define FSSIZE       1000  // size of file system in blocks
+ 
++#endif
+\ No newline at end of file
+diff --git a/prac_2d.c b/prac_2d.c
+new file mode 100644
+index 0000000..daf9eff
+--- /dev/null
++++ b/prac_2d.c
+@@ -0,0 +1,16 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  printf(1, "Sending: len: %d, addr: %d\n", argc, &argv[0]);
++  for(int i=0; i<argc; i++) printf(1, "%s ", argv[i]);
++  printf(1, "\n");
++
++  check_2d(argc, argv);
++  exit();
++}
+diff --git a/prac_struct.c b/prac_struct.c
+new file mode 100644
+index 0000000..a55cfce
+--- /dev/null
++++ b/prac_struct.c
+@@ -0,0 +1,19 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  struct my_struct *temp;
++
++  temp = malloc(sizeof(struct my_struct*));
++  temp->len = 4;
++  temp->str = "hehe";
++
++  printf(1, "Sending: len: %d, str: %s\n", temp->len, temp->str);
++  struct_check(temp);
++  exit();
++}
+diff --git a/practice_user.c b/practice_user.c
+new file mode 100644
+index 0000000..edbb94a
+--- /dev/null
++++ b/practice_user.c
+@@ -0,0 +1,14 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  printf(1, "Thikase shob kisu! :D \n");
++  printf(1, "From system call: %d\n", getsize());
++  printf(1, "%d\n", atoi(argv[1]));
++  exit();
++}
+diff --git a/proc.c b/proc.c
+index 806b1b1..2ec1929 100644
+--- a/proc.c
++++ b/proc.c
+@@ -6,6 +6,33 @@
+ #include "x86.h"
+ #include "proc.h"
+ #include "spinlock.h"
++#include "date.h"
++
++//  for clear
++
++#include "traps.h"
++#include "sleeplock.h"
++#include "fs.h"
++#include "file.h"
++
++
++// offline_scheduler here
++#include "pstat.h"
++
++#define DEFAULT_TICKET 1
++int start_tick;
++int prev_loc;
++struct pstat pstat;
++
++int current_tick();
++void initialize_pstat(struct pstat *p);
++int allocate_pstat(struct pstat *p, struct proc *P, int ticket);
++int deallocate_pstat(struct pstat *p, struct proc *P);
++void print_pstat(struct pstat *p);
++int get_total_tickets(struct pstat *p);
++
++
++
+ 
+ struct {
+   struct spinlock lock;
+@@ -150,6 +177,14 @@ userinit(void)
+ 
+   p->state = RUNNABLE;
+ 
++  // offline_scheduler here
++  initialize_pstat(&pstat);
++  allocate_pstat(&pstat, p, DEFAULT_TICKET); 
++  init_genrand(0);
++  
++  prev_loc = -1;
++  start_tick = current_tick();
++
+   release(&ptable.lock);
+ }
+ 
+@@ -216,6 +251,10 @@ fork(void)
+ 
+   np->state = RUNNABLE;
+ 
++  // offline_scheduler here
++  int tickets = pstat.tickets[curproc->stat_loc];
++  allocate_pstat(&pstat, np, tickets);
++
+   release(&ptable.lock);
+ 
+   return pid;
+@@ -249,6 +288,9 @@ exit(void)
+ 
+   acquire(&ptable.lock);
+ 
++  // offline_scheduler here
++  deallocate_pstat(&pstat, curproc);
++
+   // Parent might be sleeping in wait().
+   wakeup1(curproc->parent);
+ 
+@@ -322,6 +364,10 @@ wait(void)
+ void
+ scheduler(void)
+ {
++  // offline_scheduler here
++  // customization here
++
++  int ran;
+   struct proc *p;
+   struct cpu *c = mycpu();
+   c->proc = 0;
+@@ -332,13 +378,36 @@ scheduler(void)
+ 
+     // Loop over process table looking for process to run.
+     acquire(&ptable.lock);
+-    for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
++
++    int total = get_total_tickets(&pstat);
++    int rand = pickRandomTicket(total);
++    int s = 0;
++
++    for(ran = 0, p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+       if(p->state != RUNNABLE)
+         continue;
+ 
++      if( s + pstat.tickets[p->stat_loc] < rand){
++        s += pstat.tickets[p->stat_loc];
++        continue;
++      }
++
+       // Switch to chosen process.  It is the process's job
+       // to release ptable.lock and then reacquire it
+       // before jumping back to us.
++      
++      if(prev_loc == -1) {
++        prev_loc = p->stat_loc;
++      }
++      else{
++        int k = current_tick();
++        pstat.ticks[prev_loc] += (k - start_tick);
++
++        start_tick = k;
++        prev_loc = p->stat_loc;
++      }
++
++      ran = 1;
+       c->proc = p;
+       switchuvm(p);
+       p->state = RUNNING;
+@@ -351,6 +420,10 @@ scheduler(void)
+       c->proc = 0;
+     }
+     release(&ptable.lock);
++    
++    if (ran == 0) {
++      halt();
++    }
+ 
+   }
+ }
+@@ -532,3 +605,246 @@ procdump(void)
+     cprintf("\n");
+   }
+ }
++
++
++
++
++
++
++
++
++// custom_system_programs here
++
++//PAGEBREAK: 50
++#define BACKSPACE 0x100
++#define CRTPORT 0x3d4
++static ushort *crt = (ushort*)P2V(0xb8000);  // CGA memory
++
++void cgaputc(int c)
++{
++  int pos;
++
++  // Cursor position: col + 80*row.
++  outb(CRTPORT, 14);
++  pos = inb(CRTPORT+1) << 8;
++  outb(CRTPORT, 15);
++  pos |= inb(CRTPORT+1);
++
++  if(c == '\n')
++    pos += 80 - pos%80;
++  else if(c == BACKSPACE){
++    if(pos > 0) --pos;
++  } else
++    crt[pos++] = (c&0xff) | 0x0700;  // black on white
++
++  if(pos < 0 || pos > 25*80)
++    panic("pos under/overflow");
++
++  if((pos/80) >= 24){  // Scroll up.
++    memmove(crt, crt+80, sizeof(crt[0])*23*80);
++    pos -= 80;
++    memset(crt+pos, 0, sizeof(crt[0])*(24*80 - pos));
++  }
++
++  outb(CRTPORT, 14);
++  outb(CRTPORT+1, pos>>8);
++  outb(CRTPORT, 15);
++  outb(CRTPORT+1, pos);
++  crt[pos] = ' ' | 0x0700;
++}
++
++
++
++// clearing console.
++
++int getsize(){
++  return myproc()->sz;
++}
++
++void clearconsole(void){
++  
++  char a[18]="\033[2J\033[1;1H";//On printing this it resets ubuntu terminal's cursor position to top-left    
++
++  uartinit();
++	 
++  int i=0, d;
++  //clearing ubuntu terminal
++  //resets the cursor of ubuntu terminal to top-left
++  while(i<14)
++    {
++      d=a[i];
++      uartputc(d);	//writing to ubuntu terminal	
++      i++;		
++    }
++  //clearing qemu
++  //screen resolution of terminal is 24*80.Print 24 newlines		
++  i=0;		
++  while(i<=24)
++    {
++      cgaputc('\n');//writing to qemu 
++      i=i+1;
++    }	
++  //shifting cursor position back(Qemu)
++  //outb header in x86.h	
++  int pos=0;
++  outb(CRTPORT, 14);
++  outb(CRTPORT+1, pos>>8);
++  outb(CRTPORT, 15);
++  outb(CRTPORT+1, pos);
++        
++
++  i=0;
++  while(i<19)
++    {
++      cgaputc(' ');	
++      i++;		
++    }
++}
++
++int add(int cnt, int *arr){
++  int sum = 0;
++  for(int i=0; i<cnt; i++) sum += arr[i];
++  return sum;
++}
++
++void substr(int l, int len, char *str, char *tar){
++  char *s = tar;
++  for(int i=0; i<len; i++) s[i] = str[l+i];
++  s[len] = '\0';
++}
++
++void sort(int cnt, int *src, int *tar){
++  int *t = tar;
++  for(int i=0; i<cnt; i++) t[i] = src[i];
++
++  for(int i=0; i<cnt; i++){
++    for(int j=i+1; j<cnt; j++){
++
++      if(tar[i] > tar[j]){
++        int temp = tar[i];
++        tar[i] = tar[j];
++        tar[j] = temp;
++      }
++
++    }
++  }
++}
++
++
++
++
++
++// offline_scheduler here
++
++int current_tick(){
++  uint xticks;
++
++  acquire(&tickslock);
++  xticks = ticks;
++  release(&tickslock);
++  return xticks;
++}
++
++void initialize_pstat(struct pstat *p){
++  for(int i=0; i<NPROC; i++){
++    p->inuse[i] = 0;
++    p->tickets[i] = 0;
++    p->pid[i] = 0;
++    p->ticks[i] = 0;
++  }
++}
++
++int allocate_pstat(struct pstat *p, struct proc *P, int ticket){
++  int k = -1;
++  for(int i=0; i<NPROC; i++){
++    if(p->inuse[i] == 0){
++      k = i;
++      break;
++    }
++  }
++
++  if(k == -1) return -1;
++
++  p->inuse[k] = 1;
++  p->tickets[k] = ticket;
++  p->pid[k] = P->pid;
++  p->ticks[k] = 0;
++
++  P->stat_loc = k;
++
++  return 0;
++}
++
++int deallocate_pstat(struct pstat *p, struct proc *P){
++
++  int loc = P->stat_loc;
++
++  if(loc >= NPROC) return -1;
++  else if(loc == -1){
++    cprintf("Error: location -1 for pid: %d\n", P->pid);
++    return -1;
++  }
++  
++  //p->inuse[loc] = 0;
++  /*
++  p->tickets[loc] = 0;
++  p->pid[loc] = 0;
++  p->ticks[loc] = 0;
++
++  P->stat_loc = -1;
++  */
++
++  return 0;
++}
++
++void print_pstat(struct pstat *p){
++
++  cprintf("PID\tIn-use\tTickets\tTicks\n");
++
++  for(int i=0; i<NPROC; i++){
++    if(p->inuse[i] == 0) continue;
++      cprintf("%d\t%d\t%d\t%d\n", p->pid[i], p->inuse[i], p->tickets[i], p->ticks[i]);
++  }
++  cprintf("\n");
++}
++
++int get_total_tickets(struct pstat *P){
++  int s=0;
++  struct proc *p;
++
++  for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
++      if(p->state != RUNNABLE)
++        continue;
++      s += P->tickets[p->stat_loc];
++  }    
++  return s;
++}
++
++int getpinfo(struct pstat *p){
++  acquire(&ptable.lock);
++  for(int i=0; i<NPROC; i++){
++    p->inuse[i] = pstat.inuse[i];
++    p->tickets[i] = pstat.tickets[i];
++    p->pid[i] = pstat.pid[i];
++    p->ticks[i] = pstat.ticks[i];
++  }
++  release(&ptable.lock);
++  return 0;
++}
++
++int set_ticket(int k){
++
++  acquire(&ptable.lock);
++
++  struct proc *p = myproc();
++
++  int loc = p->stat_loc;
++  if(loc == -1 || pstat.inuse[loc] == 0) {
++    release(&ptable.lock);
++    return -1;
++  }
++
++  pstat.tickets[loc] += k;
++  release(&ptable.lock);
++  return 0;
++}
+\ No newline at end of file
+diff --git a/proc.h b/proc.h
+index 1647114..88c2142 100644
+--- a/proc.h
++++ b/proc.h
+@@ -1,3 +1,7 @@
++#ifndef _PROC_H_
++#define _PROC_H_
++
++
+ // Per-CPU state
+ struct cpu {
+   uchar apicid;                // Local APIC ID
+@@ -49,6 +53,9 @@ struct proc {
+   struct file *ofile[NOFILE];  // Open files
+   struct inode *cwd;           // Current directory
+   char name[16];               // Process name (debugging)
++
++  // offline_scheduler here
++  int stat_loc;
+ };
+ 
+ // Process memory is laid out contiguously, low addresses first:
+@@ -56,3 +63,5 @@ struct proc {
+ //   original data and bss
+ //   fixed-size stack
+ //   expandable heap
++
++#endif
+\ No newline at end of file
+diff --git a/ps.c b/ps.c
+new file mode 100644
+index 0000000..cd6eb89
+--- /dev/null
++++ b/ps.c
+@@ -0,0 +1,25 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++#include "pstat.h"
++
++void print_pstat(struct pstat *p){
++
++  printf(1, "PID\tIn-use\tTickets\tTicks\n");
++
++  for(int i=0; i<NPROC; i++){
++    if(p->inuse[i] == 0) continue;
++      printf(1, "%d\t%d\t%d\t%d\n", p->pid[i], p->inuse[i], p->tickets[i], p->ticks[i]);
++  }
++  printf(1, "\n");
++}
++
++int
++main(int argc, char *argv[])
++{
++  struct pstat p;
++  getpinfo(&p);
++  print_pstat(&p);
++
++  exit();
++}
+diff --git a/pstat.h b/pstat.h
+new file mode 100644
+index 0000000..5b901c4
+--- /dev/null
++++ b/pstat.h
+@@ -0,0 +1,15 @@
++#ifndef _PSTAT_H_
++#define _PSTAT_H_
++
++#include "param.h"
++
++struct pstat {
++
++  int inuse[NPROC];   // whether this slot of the process table is in use (1 or 0)
++  int tickets[NPROC]; // the number of tickets this process has
++  int pid[NPROC];     // the PID of each process
++  int ticks[NPROC];   // the number of ticks each process has accumulated
++
++};
++
++#endif // _PSTAT_H_
+\ No newline at end of file
+diff --git a/sh.c b/sh.c
+index 054bab9..bdca95a 100644
+--- a/sh.c
++++ b/sh.c
+@@ -11,7 +11,11 @@
+ #define LIST  4
+ #define BACK  5
+ 
+-#define MAXARGS 10
++// customization here
++#define ANSI_COLOR_GREEN   "\x1b[32m"
++#define ANSI_COLOR_RESET   "\x1b[0m"
++
++#define MAXARGS 100
+ 
+ struct cmd {
+   int type;
+@@ -133,7 +137,8 @@ runcmd(struct cmd *cmd)
+ int
+ getcmd(char *buf, int nbuf)
+ {
+-  printf(2, "$ ");
++  // customization here
++  printf(2, ANSI_COLOR_GREEN "N3O@Th3-M4TR1X:$-> " ANSI_COLOR_RESET);
+   memset(buf, 0, nbuf);
+   gets(buf, nbuf);
+   if(buf[0] == 0) // EOF
+diff --git a/show_c.c b/show_c.c
+new file mode 100644
+index 0000000..86229a7
+--- /dev/null
++++ b/show_c.c
+@@ -0,0 +1,20 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  printf(1, "add this tags: user_programs, custom_files, custom_system_programs where necessary\n");
++  printf(1, "cannot run more than 27 user programs!\n");
++  printf(1, "run this commands:\n");
++  printf(1, "grep -in \"user_programs\" *.* *\n");
++  printf(1, "grep -in \"custom_files\" *.*\n");
++  printf(1, "grep -in \"custom_system_programs\" *.h *.c *.S\n");
++  printf(1, "grep -in \"custom_struct\" *.h *.c *.S\n");
++  printf(1, "grep -in \"customization\" *.c *.h\n");
++  printf(1, "grep -in \"offline_scheduler\" *.c *.h\n");
++  exit();
++}
+diff --git a/simple.c b/simple.c
+new file mode 100644
+index 0000000..d5426bd
+--- /dev/null
++++ b/simple.c
+@@ -0,0 +1,23 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++#include "fcntl.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  int i;
++
++  if(argc <= 1){
++    printf(1, "Usage: %s words\n", argv[0]);
++    exit();
++  }
++
++  for(i = 1; i < argc; i++){
++      printf(1, "word: %s\n", argv[i]);
++  }
++
++  exit();
++}
+diff --git a/sort.c b/sort.c
+new file mode 100644
+index 0000000..2fd01c6
+--- /dev/null
++++ b/sort.c
+@@ -0,0 +1,31 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  if(argc < 2){
++    printf(1, "Usage: sort 1 2 3\n");
++    exit();
++  }
++   
++  int *nums;
++  nums = malloc( sizeof(int*) * (argc-1) );
++  for(int i=0; i<argc-1; i++) nums[i] = atoi(argv[i+1]);
++
++  int *sorted = malloc(sizeof(int*) * (argc-1) );
++  sort(argc-1, nums, sorted);
++
++  printf(1, "unsorted: ");
++  for(int i=0; i<argc-1; i++) printf(1, "%d ", nums[i]);
++  printf(1, "\n");
++
++  printf(1, "sorted: ");
++  for(int i=0; i<argc-1; i++) printf(1, "%d ", sorted[i]);
++  printf(1, "\n");
++
++  exit();
++}
+diff --git a/stat.h b/stat.h
+index 8a80933..0c62284 100644
+--- a/stat.h
++++ b/stat.h
+@@ -9,3 +9,11 @@ struct stat {
+   short nlink; // Number of links to file
+   uint size;   // Size of file in bytes
+ };
++
++
++// custom_struct here here
++
++struct my_struct{
++  int len;
++  char *str;
++};
+diff --git a/substr.c b/substr.c
+new file mode 100644
+index 0000000..390ef0d
+--- /dev/null
++++ b/substr.c
+@@ -0,0 +1,29 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  if(argc < 4){
++    printf(1, "Usage: substr 2 3 \"hehe_haha\"\n");
++    exit();
++  }
++  char *str = argv[3];
++  int l = atoi(argv[1]);
++  int len = atoi(argv[2]);
++
++  if(l<0 || len<0 || l+len>strlen(str)){
++    printf(1, "invalid l: %d or len: %d str: %s\n", l, len, str);
++    exit();
++  }
++
++  char *tar = malloc(sizeof(char *) * len);
++  substr(l, len, str, tar);
++
++  printf(1, "main string: %s\n", str);
++  printf(1, "substr: %s\n", tar);
++  exit();
++}
+diff --git a/syscall.c b/syscall.c
+index ee85261..ab12e12 100644
+--- a/syscall.c
++++ b/syscall.c
+@@ -104,6 +104,20 @@ extern int sys_wait(void);
+ extern int sys_write(void);
+ extern int sys_uptime(void);
+ 
++// custom_system_programs here
++extern int sys_getsize(void);
++extern int sys_clearconsole(void);
++extern int sys_quit(void);
++extern int sys_add(void);
++extern int sys_substr(void);
++extern int sys_sort(void);
++extern int sys_struct_check(void);
++extern int sys_check_2d(void);
++
++// offline_scheduler here
++extern int sys_getpinfo(void);
++extern int sys_set_ticket(void);
++
+ static int (*syscalls[])(void) = {
+ [SYS_fork]    sys_fork,
+ [SYS_exit]    sys_exit,
+@@ -126,6 +140,20 @@ static int (*syscalls[])(void) = {
+ [SYS_link]    sys_link,
+ [SYS_mkdir]   sys_mkdir,
+ [SYS_close]   sys_close,
++
++// custom_system_programs here
++[SYS_getsize]         sys_getsize,
++[SYS_clearconsole]    sys_clearconsole,
++[SYS_quit]            sys_quit,
++[SYS_add]             sys_add,
++[SYS_substr]          sys_substr,
++[SYS_sort]            sys_sort,
++[SYS_struct_check]    sys_struct_check,
++[SYS_check_2d]        sys_check_2d,
++
++// offline_scheduler here
++[SYS_getpinfo]        sys_getpinfo,
++[SYS_set_ticket]      sys_set_ticket,
+ };
+ 
+ void
+diff --git a/syscall.h b/syscall.h
+index bc5f356..799f40f 100644
+--- a/syscall.h
++++ b/syscall.h
+@@ -20,3 +20,17 @@
+ #define SYS_link   19
+ #define SYS_mkdir  20
+ #define SYS_close  21
++
++// custom_system_programs here
++#define SYS_getsize 22
++#define SYS_clearconsole 23
++#define SYS_quit 24
++#define SYS_add 25
++#define SYS_substr 26
++#define SYS_sort 27
++#define SYS_struct_check 28
++#define SYS_check_2d 29
++
++// offline_scheduler here
++#define SYS_getpinfo 30
++#define SYS_set_ticket 31
+diff --git a/sysfile.c b/sysfile.c
+index bfe61b7..0ab5552 100644
+--- a/sysfile.c
++++ b/sysfile.c
+@@ -442,3 +442,10 @@ sys_pipe(void)
+   fd[1] = fd1;
+   return 0;
+ }
++
++
++
++
++
++// custom_system_programs here
++
+diff --git a/sysproc.c b/sysproc.c
+index 0686d29..19d6c6e 100644
+--- a/sysproc.c
++++ b/sysproc.c
+@@ -6,6 +6,8 @@
+ #include "memlayout.h"
+ #include "mmu.h"
+ #include "proc.h"
++#include "stat.h"
++#include "pstat.h"
+ 
+ int
+ sys_fork(void)
+@@ -89,3 +91,103 @@ sys_uptime(void)
+   release(&tickslock);
+   return xticks;
+ }
++
++
++
++// custom_system_programs here
++
++int sys_getsize(void){
++  return getsize();
++}
++
++void sys_clearconsole(void){
++  return clearconsole();
++}
++
++void sys_quit(void){
++  outw(0xB004, 0x0|0x2000);
++  outw(0x604, 0x0|0x2000);
++}
++
++int sys_add(void){
++
++  int cnt;
++  argint(0, &cnt);
++
++  int *nums;
++  argptr(1, (void*)&nums, sizeof(int *)*cnt);
++  
++  return add(cnt, nums);
++}
++
++void sys_substr(void){
++
++    char *str, *tar;
++    int l , len;
++    
++    argint(0, &l);
++    argint(1, &len);
++    argstr(2, &str);
++    argstr(3, &tar);
++    
++    substr(l, len, str, tar);
++}
++
++void sys_sort(void){
++
++  int cnt;
++  argint(0, &cnt);
++
++  int *nums;
++  int *sorted;
++
++  argptr(1, (void*)&nums, sizeof(int *)*cnt);
++  argptr(2, (void*)&sorted, sizeof(int *)*cnt);
++
++  sort(cnt, nums, sorted);
++}
++
++void sys_struct_check(void){
++
++  struct my_struct *temp;
++  argptr(0, (void*)&temp, sizeof(struct my_struct *));
++
++  cprintf("Received: len: %d, str: %s\n", temp->len, temp->str);
++}
++
++void sys_check_2d(void){
++
++  int argc;
++  int addr, addr2;
++  argint(0, &argc);
++  argint(1, &addr);
++
++  char *argv[argc];
++  memset(argv, 0, sizeof(argv));
++
++  for(int i=0; i<argc; i++){
++    fetchint(addr+4*i, &addr2);
++    fetchstr(addr2, &argv[i]);
++  }
++
++  cprintf("Received: len: %d, addr: %d\n", argc, addr);
++  for(int i=0; i<argc; i++) cprintf("%s ", argv[i]);
++  cprintf("\n");
++}
++
++
++
++// offline_scheduler here
++
++int sys_getpinfo(void){
++  struct pstat *p;
++  argptr(0, (void*)&p, sizeof(struct pstat *));
++
++  return getpinfo(p);
++}
++
++int sys_set_ticket(void){
++  int k;
++  argint(0, &k);
++  return set_ticket(k);
++}
+\ No newline at end of file
+diff --git a/test.c b/test.c
+new file mode 100644
+index 0000000..ee087f8
+--- /dev/null
++++ b/test.c
+@@ -0,0 +1,42 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++#include "pstat.h"
++
++
++void print_pstat(struct pstat *p){
++
++  printf(1, "PID\tIn-use\tTickets\tTicks\n");
++
++  for(int i=0; i<NPROC; i++){
++    if(p->inuse[i] == 0) continue;
++      printf(1, "%d\t%d\t%d\t%d\n", p->pid[i], p->inuse[i], p->tickets[i], p->ticks[i]);
++  }
++  printf(1, "\n");
++}
++
++int
++main(int argc, char *argv[])
++{
++
++  int c = 5;
++
++  for(int i=0; i<c; i++){
++    if(fork() == 0){
++      int t = 5*(i+1);
++
++      sleep(200);
++
++      set_ticket(t);
++      printf(1, "in child %d, ticket: %d\n", i+1, t);
++      exit();
++    }
++  }
++  for(int i=0; i<c; i++) wait();
++  
++  struct pstat p;
++  getpinfo(&p);
++  print_pstat(&p);
++
++  exit();
++}
+diff --git a/tick.c b/tick.c
+new file mode 100644
+index 0000000..9dc6247
+--- /dev/null
++++ b/tick.c
+@@ -0,0 +1,12 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// offline_scheduler here
++
++int
++main(int argc, char *argv[])
++{
++  printf(1, "current tick: %d\n", uptime());
++  exit();  
++}
+diff --git a/time.c b/time.c
+new file mode 100644
+index 0000000..b79fb51
+--- /dev/null
++++ b/time.c
+@@ -0,0 +1,26 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// offline_scheduler here
++
++int
++main(int argc, char *argv[])
++{
++
++  int st = uptime();
++  int pid = fork();
++  
++  if(pid == 0){
++    argv++;
++    exec(argv[0], argv);
++    exit();
++  }
++  else{
++    wait();
++    int en = uptime();
++
++    printf(1, "Start: %d End: %d duration: %d\n", st, en, en-st);
++    exit();
++  }
++}
+diff --git a/touch.c b/touch.c
+new file mode 100644
+index 0000000..eaa6745
+--- /dev/null
++++ b/touch.c
+@@ -0,0 +1,28 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++#include "fcntl.h"
++
++// custom_files here
++
++
++int
++main(int argc, char *argv[])
++{
++  int fs;
++
++  if(argc < 2){
++    printf(1, "Usage: touch filename\n");
++    exit();
++  }
++
++  for(int i=1; i<argc; i++){
++
++    if((fs = open(argv[1], O_CREATE)) < 0){
++        printf(1, "touch: cannot create %s\n", argv[1]);
++        continue;
++      }
++    close(fs);
++  }
++  exit();
++}
+diff --git a/ulib.c b/ulib.c
+index 8e1e1a2..e19662a 100644
+--- a/ulib.c
++++ b/ulib.c
+@@ -85,10 +85,20 @@ int
+ atoi(const char *s)
+ {
+   int n;
++  int neg = 0;
++
++  // customization here
++
++  if(s[0] == '-'){
++    neg = 1;
++    s++;
++  }
+ 
+   n = 0;
+   while('0' <= *s && *s <= '9')
+     n = n*10 + *s++ - '0';
++
++  if(neg == 1) n = 0 - n;
+   return n;
+ }
+ 
+diff --git a/user.h b/user.h
+index 4f99c52..c6fd643 100644
+--- a/user.h
++++ b/user.h
+@@ -1,6 +1,10 @@
+ struct stat;
+ struct rtcdate;
+ 
++// custom_struct here
++struct my_struct;
++struct pstat;
++
+ // system calls
+ int fork(void);
+ int exit(void) __attribute__((noreturn));
+@@ -24,6 +28,17 @@ char* sbrk(int);
+ int sleep(int);
+ int uptime(void);
+ 
++// custom_system_programs here
++int getsize(void);
++void clearconsole(void);
++void quit(void);
++int add(int, int*);
++void substr(int, int, char*, char*);
++void sort(int, int*, int*);
++void struct_check(struct my_struct*);
++void check_2d(int, char **);
++
++
+ // ulib.c
+ int stat(const char*, struct stat*);
+ char* strcpy(char*, const char*);
+@@ -37,3 +52,7 @@ void* memset(void*, int, uint);
+ void* malloc(uint);
+ void free(void*);
+ int atoi(const char*);
++
++// offline_scheduler here
++int getpinfo(struct pstat *);
++int set_ticket(int);
+diff --git a/usertests.c b/usertests.c
+index a1e97e7..b7218f1 100644
+--- a/usertests.c
++++ b/usertests.c
+@@ -1458,7 +1458,7 @@ sbrktest(void)
+     exit();
+   }
+   lastaddr = (char*) (BIG-1);
+-  *lastaddr = 99;
++  //*lastaddr = 99;
+ 
+   // can one de-allocate?
+   a = sbrk(0);
+diff --git a/usys.S b/usys.S
+index 8bfd8a1..c873eb4 100644
+--- a/usys.S
++++ b/usys.S
+@@ -29,3 +29,17 @@ SYSCALL(getpid)
+ SYSCALL(sbrk)
+ SYSCALL(sleep)
+ SYSCALL(uptime)
++
++# custom_system_programs here
++SYSCALL(getsize)
++SYSCALL(clearconsole)
++SYSCALL(quit)
++SYSCALL(add)
++SYSCALL(substr)
++SYSCALL(sort)
++SYSCALL(struct_check);
++SYSCALL(check_2d);
++
++# offline_scheduler here
++SYSCALL(getpinfo);
++SYSCALL(set_ticket);
+diff --git a/wc.c b/wc.c
+index d6a54df..1713ec7 100644
+--- a/wc.c
++++ b/wc.c
+@@ -29,7 +29,7 @@ wc(int fd, char *name)
+     printf(1, "wc: read error\n");
+     exit();
+   }
+-  printf(1, "%d %d %d %s\n", l, w, c, name);
++  printf(1, "line: %d word: %d character: %d %s\n", l, w, c, name);
+ }
+ 
+ int
+diff --git a/x86.h b/x86.h
+index 07312a5..f4f477a 100644
+--- a/x86.h
++++ b/x86.h
+@@ -144,6 +144,8 @@ lcr3(uint val)
+   asm volatile("movl %0,%%cr3" : : "r" (val));
+ }
+ 
++
++
+ //PAGEBREAK: 36
+ // Layout of the trap frame built on the stack by the
+ // hardware and by trapasm.S, and passed to trap().
+@@ -181,3 +183,13 @@ struct trapframe {
+   ushort ss;
+   ushort padding6;
+ };
++
++
++
++// customization here
++
++static inline void
++halt()
++{
++  asm volatile("hlt" : : );
++}

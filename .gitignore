@@ -1,0 +1,40 @@
+# Compiled files
+*.exe
+*.out
+*.o
+*.obj
+*.so
+*.a
+
+# OS specific
+*.img
+*.iso
+
+# xv6 specific
+xv6.out
+kernelmemfs
+fs.img
+
+# Debug files
+*.gdb
+*.core
+
+# IDE files
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.temp
+*~
+
+# Log files
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build directories
+build/
+bin/

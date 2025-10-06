@@ -1,0 +1,126 @@
+1. #!/usr/bin/bash
+2. input -> read var
+3. ((expression)) or `expr a - b`
+4. if [ expr -eq expr ] && [ expr -eq expt ]; then
+5. if [[ (`expr 1` -eq `expr 1`) && (`expr 1` -eq `expr 2` || `expr 3` -eq `expr 3`) ]];
+6. if [ `expr 1` -eq `expr 1` ] && ([ `expr 1` -eq `expr 2` ] || [ `expr 3` -eq `expr 3` ]); then
+7. returned value in #?
+8. appending in file:: echo "hehe" >> $filename
+9. input from file:: at the end of loop, done < $filename
+10. ${arr[@]:1} 1 to all, ${arr[@]:1:3} from 1 to 3 elements
+11. unset arr[0] unsetting array data
+12. declare -a arr, arr[0]=hehe, arr=(are asd ads), arr=([0]=hehe [1]=haha)
+13. 2-d array example
+	declare -a arr
+	arr[0,1]=1
+	echo ${arr[0,1]}
+	
+14. for local variable: local var
+15. taking output as input: $(ls cur) 
+16. var=($str) makes an array splitting space, newline
+17. echo -e "hehe\nhaha" prints with newline
+18. if [ "$str" = "$str" ] always, otherwise $str khali hoile chod khabe.
+19. expr returns a value, (( )) does not, so use $(( ))
+20. if (( )) only for expressions
+21. removing last characters of a string:: 
+	str=${str::-3}
+	str=${str:x:y}	x = starting index, y>0 number of char, y<0 index from last
+22. comparing a char in string::
+	if [ "${str[@]:loc:1}" = "x" ]; then
+23. pdf file pages:: 
+	temp=$(exiftool file.pdf | grep "Page Count")
+	split temp with delimeter :
+	last data has the page count
+24. condition er output print:
+	[ "$str" = "a" ] && echo true || echo false
+25. multiline comment:
+	: '
+		hehe haha
+	'
+26. checking file if binary or not?
+	find . -exec file {} \; | grep text | cut -d : -f1 | cut -d / -f2
+   
+27. DELIMITERES: readarray diye ar normally
+	0. str=($s) built in delimiter
+	1. IFS diye				#messes up the source string, not recommended
+		IFS=' '				#majhe kisu element er value "" thake
+		read -a arr <<< $str
+	2. readarray -d ' ' -t arr <<< $str 	#majhe kisu element er value "" thake
+	3. removing the last char of a string according to del	
+		str=${str%$'\n'} or 
+		str=${str%$" "} 
+	4. multiple character delimiters:
+		replace multiple characters with single character
+		then same as before....
+			str="learnabclearnbcdlearncda"
+			d="learn"
+			s=${str//"$d"/"#"}
+			s -> #abc#bcd#cda
+			
+			single slash -> search and replace first occ.
+			double slash -> search and replace all occ.
+	5. using cut.
+			arr=($(echo $str | cut -d "delimeter" -f 1- --output-delimiter=" "))
+
+	
+28. Arrays:
+	declaration: declare -a arr
+		     arr[0]=1
+		     arr=(1 2 3)
+		     arr=([0]=1 [1]=2)
+	subsets: ${arr[@]:x:y}
+		 x=value, y=empty -> x index theke baki shob
+		 x=value, y>0 -> x index theke y ta
+		 x=value, y<0 -> x index theke last er age y porjonto
+	removing: unset arr[0] -> unsets an element
+		  unset arr -> deletes whole array
+		  
+SED FIND CUT
+
+29. cut:
+	1. cut with bytes
+		cut -b 1,2,3 state.txt
+		cut -b 1-3,6-9 state.txt
+		cut -b 3- state.txt
+		cut -b -3 state.txt
+	2. cut with columns
+		same ase -b
+	3. cut with delimiter, then replace delimeter
+		cut -d " " -f 1,4 state.txt --output-delimiter="#" --complement
+
+30. find:
+	1. find ./ -parameter name -exec execution_code {} \;
+		./ folder e name wise -par diye khujbe
+		then execution_code execute korbe
+	parameter: -name, -user, -perm, -executable, -type f->files, -type d -> dirs
+	regex example: find ./ -maxdepth 1 -name "soln_*"
+	
+31. sed:
+	1. substitute: sed 's/pattern/sub/'
+		       sed 's/pattern/sub/2'
+		       sed 's/pattern/sub/2g'
+		       sed '3,$ s/pattern/sub/g'
+		       sed -n 's/pattern/sub/gp'
+		       sed '3!s/unix/linux/' aa.txt -> replace except line 3
+		       sed '/a/ s/a/b/'		-> a er por a thakle substitute
+		       sed 's/##*/$/g'
+		       echo "Welcome" | sed 's/\(\b[A-Z]\)/\(\1\)/'
+		       sed '2,3d'
+		       sed '/pattern/d'
+		       sed '/^$/d'		-> deleting blank lines
+		       sed '3~2d'		-> deleting 3,5,7...lines
+		       sed '3,5d'		-> deleting 3-5 lines
+		       sed '/pattern/,+2d'	-> pattern match, nth <-> n+2th line
+		       sed '1,/pattern/d'	
+		       sed G aa.txt or sed 'G;G' aa.txt
+		       sed '2,5p'
+		       sed '/pattern/G'
+		       
+		       	
+	
+	
+	
+	
+	
+	
+	

@@ -1,0 +1,66 @@
+#!/usr/bin/bash
+
+declare -a friends
+declare -a want_to_go
+declare -a places
+declare -a cnt
+
+v=0
+while read line
+do
+	friends[$v]=$line
+	((v++))	
+done < "friends.txt"
+
+v=0
+while read line
+do
+	want_to_go[$v]=$line
+	((v++))	
+done < "places.txt"
+
+v=0
+while read line
+do
+	readarray -d , -t temp <<< $line
+	
+	for ((i=1; i<${#temp[@]}; i++))
+	do
+	
+		a=${temp[$i]}
+		a=${a%$'\n'}
+		
+		if ((${#a} < 2)); then
+			continue
+		fi
+		
+		paisi=$((-1))
+		for ((j=0; j<${#places[@]}; j++))
+		do
+			b=${places[$j]}
+			if [ "$a" = "$b" ]; then
+				paisi=$j
+				
+				break;
+			fi
+		done
+		
+		if [ $paisi -eq `expr 0 - 1` ]; then
+			places[$v]=$a
+			cnt[$v]=1
+			((v++))
+		else	((cnt[$paisi]++))	
+		fi
+	done
+done < "visited.csv"
+
+for ((i=0; i<${#places[@]}; i++))
+do
+	echo ${places[$i]} " -> " ${cnt[$i]}
+done
+
+
+
+
+
+

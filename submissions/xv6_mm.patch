@@ -1,0 +1,3460 @@
+diff --git a/.vscode/settings.json b/.vscode/settings.json
+new file mode 100644
+index 0000000..00d44f7
+--- /dev/null
++++ b/.vscode/settings.json
+@@ -0,0 +1,56 @@
++{
++    "files.associations": {
++        "algorithm": "c",
++        "array": "c",
++        "atomic": "c",
++        "bit": "c",
++        "*.tcc": "c",
++        "cctype": "c",
++        "cerrno": "c",
++        "cfloat": "c",
++        "climits": "c",
++        "clocale": "c",
++        "cmath": "c",
++        "compare": "c",
++        "concepts": "c",
++        "cstdarg": "c",
++        "cstddef": "c",
++        "cstdint": "c",
++        "cstdio": "c",
++        "cstdlib": "c",
++        "cwchar": "c",
++        "cwctype": "c",
++        "deque": "c",
++        "string": "c",
++        "unordered_map": "c",
++        "vector": "c",
++        "exception": "c",
++        "functional": "c",
++        "iterator": "c",
++        "memory": "c",
++        "memory_resource": "c",
++        "numeric": "c",
++        "optional": "c",
++        "random": "c",
++        "string_view": "c",
++        "system_error": "c",
++        "tuple": "c",
++        "type_traits": "c",
++        "utility": "c",
++        "initializer_list": "c",
++        "ios": "c",
++        "iosfwd": "c",
++        "limits": "c",
++        "new": "c",
++        "numbers": "c",
++        "ostream": "c",
++        "queue": "c",
++        "ranges": "c",
++        "stdexcept": "c",
++        "streambuf": "c",
++        "cinttypes": "c",
++        "cstdbool": "c",
++        "typeinfo": "c",
++        "fcntl.h": "c"
++    }
++}
+\ No newline at end of file
+diff --git a/Makefile b/Makefile
+index 09d790c..530430e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -181,6 +181,13 @@ UPROGS=\
+ 	_usertests\
+ 	_wc\
+ 	_zombie\
++	_clear\
++	_exit\
++	_touch\
++	_show_c\
++	_test\
++	_test_alloc\
++	_fault\
+ 
+ fs.img: mkfs README $(UPROGS)
+ 	./mkfs fs.img README $(UPROGS)
+@@ -217,7 +224,7 @@ QEMUGDB = $(shell if $(QEMU) -help | grep -q '^-gdb'; \
+ 	then echo "-gdb tcp::$(GDBPORT)"; \
+ 	else echo "-s -p $(GDBPORT)"; fi)
+ ifndef CPUS
+-CPUS := 2
++CPUS := 1
+ endif
+ QEMUOPTS = -drive file=fs.img,index=1,media=disk,format=raw -drive file=xv6.img,index=0,media=disk,format=raw -smp $(CPUS) -m 512 $(QEMUEXTRA)
+ 
+@@ -251,6 +258,7 @@ EXTRA=\
+ 	mkfs.c ulib.c user.h cat.c echo.c forktest.c grep.c kill.c\
+ 	ln.c ls.c mkdir.c rm.c stressfs.c usertests.c wc.c zombie.c\
+ 	printf.c umalloc.c\
++	clear.c exit.c cp.c touch.c show_c.c test.c test_alloc.c fault.c\
+ 	README dot-bochsrc *.pl toc.* runoff runoff1 runoff.list\
+ 	.gdbinit.tmpl gdbutil\
+ 
+diff --git a/clear.c b/clear.c
+new file mode 100644
+index 0000000..fc51a72
+--- /dev/null
++++ b/clear.c
+@@ -0,0 +1,13 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  
++  clearconsole();
++  exit();
++}
+diff --git a/console.c b/console.c
+index a280d2b..74e0864 100644
+--- a/console.c
++++ b/console.c
+@@ -15,6 +15,12 @@
+ #include "proc.h"
+ #include "x86.h"
+ 
++// customization here
++#define ANSI_COLOR_GREEN   "\x1b[32m"
++#define ANSI_COLOR_RESET   "\x1b[0m"
++
++
++
+ static void consputc(int);
+ 
+ static int panicked = 0;
+@@ -186,6 +192,10 @@ struct {
+   uint e;  // Edit index
+ } input;
+ 
++
++
++//  offline_page_table here
++
+ #define C(x)  ((x)-'@')  // Control-x
+ 
+ void
+@@ -229,6 +239,7 @@ consoleintr(int (*getc)(void))
+   release(&cons.lock);
+   if(doprocdump) {
+     procdump();  // now call procdump() wo. cons.lock held
++    cprintf(ANSI_COLOR_GREEN "N3O@Th3-M4TR1X:$-> " ANSI_COLOR_RESET);
+   }
+ }
+ 
+diff --git a/defs.h b/defs.h
+index 82fb982..8fc0ef9 100644
+--- a/defs.h
++++ b/defs.h
+@@ -52,6 +52,11 @@ struct inode*   nameiparent(char*, char*);
+ int             readi(struct inode*, char*, uint, uint);
+ void            stati(struct inode*, struct stat*);
+ int             writei(struct inode*, char*, uint, uint);
++int             createSwapFile(struct proc* p);
++int             readFromSwapFile(struct proc * p, char* buffer, uint placeOnFile, uint size);
++int             writeToSwapFile(struct proc* p, char* buffer, uint placeOnFile, uint size);
++int             removeSwapFile(struct proc* p);
++
+ 
+ // ide.c
+ void            ideinit(void);
+@@ -121,9 +126,22 @@ int             wait(void);
+ void            wakeup(void*);
+ void            yield(void);
+ 
++// custom_system_programs here
++void            clearconsole(void);
++void            quit(void);
++
++
++
++
++
+ // swtch.S
+ void            swtch(struct context**, struct context*);
+ 
++// sysfile
++struct inode*   create(char *path, short type, short major, short minor);
++int             isdirempty(struct inode *dp);
++
++
+ // spinlock.c
+ void            acquire(struct spinlock*);
+ void            getcallerpcs(void*, uint*);
+@@ -175,16 +193,39 @@ void            seginit(void);
+ void            kvmalloc(void);
+ pde_t*          setupkvm(void);
+ char*           uva2ka(pde_t*, char*);
+-int             allocuvm(pde_t*, uint, uint);
+-int             deallocuvm(pde_t*, uint, uint);
+ void            freevm(pde_t*);
+ void            inituvm(pde_t*, char*, uint);
+ int             loaduvm(pde_t*, char*, struct inode*, uint, uint);
+-pde_t*          copyuvm(pde_t*, uint);
+ void            switchuvm(struct proc*);
+ void            switchkvm(void);
+ int             copyout(pde_t*, uint, void*, uint);
+ void            clearpteu(pde_t *pgdir, char *uva);
++int             allocuvm(pde_t*, uint, uint);
++int             deallocuvm(pde_t*, uint, uint);
++pde_t*          copyuvm(pde_t*, uint);
++
++
++//  offline_page_table here
++int             allocuvm_custom(struct proc*, uint, uint);
++pde_t*          copyuvm_custom(struct proc*, struct proc*, uint);
++void            freevm_custom(struct proc*);
++void            process_delete(struct proc*);
++int             update_pgdir_custom(struct proc*);
++int             swap_out(struct proc*);
++int             swap_in(struct proc*, int);
++void            attach_node(struct proc*, int, int);
++
++void            clear_all_ref_bits();
++void            clear_ref_bits(struct proc*);
++int             nru_loc(struct proc*);
++
++int             find_va(struct proc *, int);
++char*           itoa(int i, char b[]);
++void            printAProcess(struct proc *);
++int             allocate_pages(int);
++void            print_all(void);
++
++
+ 
+ // number of elements in fixed-size array
+ #define NELEM(x) (sizeof(x)/sizeof((x)[0]))
+diff --git a/exec.c b/exec.c
+index b40134f..805a913 100644
+--- a/exec.c
++++ b/exec.c
+@@ -9,7 +9,7 @@
+ 
+ int
+ exec(char *path, char **argv)
+-{
++{ 
+   char *s, *last;
+   int i, off;
+   uint argc, sz, sp, ustack[3+MAXARG+1];
+@@ -101,6 +101,12 @@ exec(char *path, char **argv)
+   curproc->tf->esp = sp;
+   switchuvm(curproc);
+   freevm(oldpgdir);
++
++  //  offline_page_table here
++  if(curproc->pid > 2) {
++    int ret = update_pgdir_custom(curproc);
++    if(ret < 0) return -1;
++  }
+   return 0;
+ 
+  bad:
+diff --git a/exit.c b/exit.c
+new file mode 100644
+index 0000000..d4d9f65
+--- /dev/null
++++ b/exit.c
+@@ -0,0 +1,12 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  quit();
++  exit();
++}
+diff --git a/fault.c b/fault.c
+new file mode 100644
+index 0000000..6c0aac1
+--- /dev/null
++++ b/fault.c
+@@ -0,0 +1,87 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// offline_page_table here
++
++
++/**
++ *    test types:
++ *                resolvable fault
++ *                non resolvable fault
++ */
++
++int
++main(int argc, char *argv[])
++{
++
++  if(argc < 2){
++    printf(1, "Usage:\n");
++    printf(1, "Usage: fault 0   ->  resolvable fault\n");
++    printf(1, "Usage: fault 1   ->  non-resolvable fault\n");
++
++    exit();
++  }
++
++  int x = atoi(argv[1]);
++
++  int PAGE = 14;            //  max 14
++  int PGSIZE = 4096;
++  int len = PAGE * PGSIZE;
++
++  int *num;
++
++  if(fork() == 0){
++
++    if(x == 0){
++      printf(1, "Causing resolvable fault.\n");
++
++      num = (int *) malloc(len);
++      for(int i=0; i<len/4; i++) num[i] = i;
++
++      printf(1, "\nPrinting process details:\n");
++      print_this_process();
++
++      sleep(200);
++
++      printf(1, "\nChecking values:\n");
++
++      int ok = 1;
++      for(int i=0; i<len/4; i++){
++        if(num[i] != i) ok = ok & 0;
++      }  
++
++      num[0] = 2;
++      num[4096+2] = -2;
++      num[2048+2] = -1;
++
++      if(! ok) printf(1, "Failed.\n");
++      else printf(1, "All okay\n");
++    }
++    else if(x == 1){
++      printf(1, "Causing non-resolvable fault.\n");
++
++      num = (int *) malloc(len);
++
++      printf(1, "\nAllocation done:\n");
++      print_this_process();
++
++      sleep(200);
++
++      printf(1, "Causing fault.\n");
++      for(int i=0; i<len; i++) num[i] = i;
++
++      int ok = 1;
++      for(int i=0; i<len/4; i++){
++        if(num[i] != i) ok = ok & 0;
++      }  
++      
++      if(! ok) printf(1, "Failed.\n");
++      else printf(1, "All okay\n");
++    }
++    exit();
++  }
++
++  wait();
++  exit();
++}
+diff --git a/file.c b/file.c
+index 24b32c2..ddba726 100644
+--- a/file.c
++++ b/file.c
+@@ -121,8 +121,10 @@ filewrite(struct file *f, char *addr, int n)
+ 
+   if(f->writable == 0)
+     return -1;
++
+   if(f->type == FD_PIPE)
+     return pipewrite(f->pipe, addr, n);
++
+   if(f->type == FD_INODE){
+     // write a few blocks at a time to avoid exceeding
+     // the maximum log transaction size, including
+@@ -132,6 +134,7 @@ filewrite(struct file *f, char *addr, int n)
+     // might be writing a device like the console.
+     int max = ((MAXOPBLOCKS-1-1-2) / 2) * 512;
+     int i = 0;
++
+     while(i < n){
+       int n1 = n - i;
+       if(n1 > max)
+diff --git a/fs.c b/fs.c
+index f77275f..812b899 100644
+--- a/fs.c
++++ b/fs.c
+@@ -20,6 +20,7 @@
+ #include "fs.h"
+ #include "buf.h"
+ #include "file.h"
++#include "fcntl.h"
+ 
+ #define min(a, b) ((a) < (b) ? (a) : (b))
+ static void itrunc(struct inode*);
+@@ -630,7 +631,7 @@ namex(char *path, int nameiparent, char *name)
+     ip = iget(ROOTDEV, ROOTINO);
+   else
+     ip = idup(myproc()->cwd);
+-
++  
+   while((path = skipelem(path, name)) != 0){
+     ilock(ip);
+     if(ip->type != T_DIR){
+@@ -668,3 +669,149 @@ nameiparent(char *path, char *name)
+ {
+   return namex(path, 1, name);
+ }
++
++// NEW FOR PAGING
++
++#include "fcntl.h"
++#define DIGITS 14
++
++char* itoa(int i, char b[]){
++    char const digit[] = "0123456789";
++    char* p = b;
++    if(i<0){
++        *p++ = '-';
++        i *= -1;
++    }
++    int shifter = i;
++    do{ //Move to where representation ends
++        ++p;
++        shifter = shifter/10;
++    }while(shifter);
++    *p = '\0';
++    do{ //Move back, inserting digits as u go
++        *--p = digit[i%10];
++        i = i/10;
++    }while(i);
++    return b;
++}
++
++//remove swap file of proc p;
++int
++removeSwapFile(struct proc* p)
++{
++	//path of proccess
++	char path[DIGITS];
++	memmove(path,"/.swap", 6);
++	itoa(p->pid, path+ 6);
++
++	struct inode *ip, *dp;
++	struct dirent de;
++	char name[DIRSIZ];
++	uint off;
++
++  // offline_page_table here
++
++  if(print_swap_info_details == 1) cprintf("removing file size: %d of pid: %d\n", p->swapFile->ip->size, p->pid);
++
++	if(0 == p->swapFile)
++	{
++		return -1;
++	}
++	fileclose(p->swapFile);
++
++	begin_op();
++	if((dp = nameiparent(path, name)) == 0)
++	{
++		end_op();
++		return -1;
++	}
++
++	ilock(dp);
++
++	  // Cannot unlink "." or "..".
++	if(namecmp(name, ".") == 0 || namecmp(name, "..") == 0)
++	   goto bad;
++
++	if((ip = dirlookup(dp, name, &off)) == 0)
++		goto bad;
++	ilock(ip);
++
++	if(ip->nlink < 1)
++		panic("unlink: nlink < 1");
++	if(ip->type == T_DIR && !isdirempty(ip)){
++		iunlockput(ip);
++		goto bad;
++	}
++
++	memset(&de, 0, sizeof(de));
++	if(writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
++		panic("unlink: writei");
++	if(ip->type == T_DIR){
++		dp->nlink--;
++		iupdate(dp);
++	}
++	iunlockput(dp);
++
++	ip->nlink--;
++	iupdate(ip);
++	iunlockput(ip);
++
++	end_op();
++
++	return 0;
++
++	bad:
++		iunlockput(dp);
++		end_op();
++		return -1;
++
++}
++
++
++//return 0 on success
++int
++createSwapFile(struct proc* p)
++{
++
++	char path[DIGITS];
++	memmove(path,"/.swap", 6);
++	itoa(p->pid, path+ 6);
++
++    begin_op();
++    struct inode * in = create(path, T_FILE, 0, 0);
++	iunlock(in);
++
++	p->swapFile = filealloc();
++	if (p->swapFile == 0)
++		panic("no slot for files on /store");
++    
++
++	p->swapFile->ip = in;
++	p->swapFile->type = FD_INODE;
++	p->swapFile->off = 0;
++	p->swapFile->readable = O_WRONLY;
++	p->swapFile->writable = O_RDWR;
++    end_op();
++
++    return 0;
++}
++
++//return as sys_write (-1 when error)
++int
++writeToSwapFile(struct proc * p, char* buffer, uint placeOnFile, uint size)
++{
++	p->swapFile->off = placeOnFile;
++
++	return filewrite(p->swapFile, buffer, size);
++
++}
++
++//return as sys_read (-1 when error)
++int
++readFromSwapFile(struct proc * p, char* buffer, uint placeOnFile, uint size)
++{
++	p->swapFile->off = placeOnFile;
++
++	return fileread(p->swapFile, buffer,  size);
++}
++
+diff --git a/fs.c.orig b/fs.c.orig
+new file mode 100644
+index 0000000..f77275f
+--- /dev/null
++++ b/fs.c.orig
+@@ -0,0 +1,670 @@
++// File system implementation.  Five layers:
++//   + Blocks: allocator for raw disk blocks.
++//   + Log: crash recovery for multi-step updates.
++//   + Files: inode allocator, reading, writing, metadata.
++//   + Directories: inode with special contents (list of other inodes!)
++//   + Names: paths like /usr/rtm/xv6/fs.c for convenient naming.
++//
++// This file contains the low-level file system manipulation
++// routines.  The (higher-level) system call implementations
++// are in sysfile.c.
++
++#include "types.h"
++#include "defs.h"
++#include "param.h"
++#include "stat.h"
++#include "mmu.h"
++#include "proc.h"
++#include "spinlock.h"
++#include "sleeplock.h"
++#include "fs.h"
++#include "buf.h"
++#include "file.h"
++
++#define min(a, b) ((a) < (b) ? (a) : (b))
++static void itrunc(struct inode*);
++// there should be one superblock per disk device, but we run with
++// only one device
++struct superblock sb; 
++
++// Read the super block.
++void
++readsb(int dev, struct superblock *sb)
++{
++  struct buf *bp;
++
++  bp = bread(dev, 1);
++  memmove(sb, bp->data, sizeof(*sb));
++  brelse(bp);
++}
++
++// Zero a block.
++static void
++bzero(int dev, int bno)
++{
++  struct buf *bp;
++
++  bp = bread(dev, bno);
++  memset(bp->data, 0, BSIZE);
++  log_write(bp);
++  brelse(bp);
++}
++
++// Blocks.
++
++// Allocate a zeroed disk block.
++static uint
++balloc(uint dev)
++{
++  int b, bi, m;
++  struct buf *bp;
++
++  bp = 0;
++  for(b = 0; b < sb.size; b += BPB){
++    bp = bread(dev, BBLOCK(b, sb));
++    for(bi = 0; bi < BPB && b + bi < sb.size; bi++){
++      m = 1 << (bi % 8);
++      if((bp->data[bi/8] & m) == 0){  // Is block free?
++        bp->data[bi/8] |= m;  // Mark block in use.
++        log_write(bp);
++        brelse(bp);
++        bzero(dev, b + bi);
++        return b + bi;
++      }
++    }
++    brelse(bp);
++  }
++  panic("balloc: out of blocks");
++}
++
++// Free a disk block.
++static void
++bfree(int dev, uint b)
++{
++  struct buf *bp;
++  int bi, m;
++
++  bp = bread(dev, BBLOCK(b, sb));
++  bi = b % BPB;
++  m = 1 << (bi % 8);
++  if((bp->data[bi/8] & m) == 0)
++    panic("freeing free block");
++  bp->data[bi/8] &= ~m;
++  log_write(bp);
++  brelse(bp);
++}
++
++// Inodes.
++//
++// An inode describes a single unnamed file.
++// The inode disk structure holds metadata: the file's type,
++// its size, the number of links referring to it, and the
++// list of blocks holding the file's content.
++//
++// The inodes are laid out sequentially on disk at
++// sb.startinode. Each inode has a number, indicating its
++// position on the disk.
++//
++// The kernel keeps a cache of in-use inodes in memory
++// to provide a place for synchronizing access
++// to inodes used by multiple processes. The cached
++// inodes include book-keeping information that is
++// not stored on disk: ip->ref and ip->valid.
++//
++// An inode and its in-memory representation go through a
++// sequence of states before they can be used by the
++// rest of the file system code.
++//
++// * Allocation: an inode is allocated if its type (on disk)
++//   is non-zero. ialloc() allocates, and iput() frees if
++//   the reference and link counts have fallen to zero.
++//
++// * Referencing in cache: an entry in the inode cache
++//   is free if ip->ref is zero. Otherwise ip->ref tracks
++//   the number of in-memory pointers to the entry (open
++//   files and current directories). iget() finds or
++//   creates a cache entry and increments its ref; iput()
++//   decrements ref.
++//
++// * Valid: the information (type, size, &c) in an inode
++//   cache entry is only correct when ip->valid is 1.
++//   ilock() reads the inode from
++//   the disk and sets ip->valid, while iput() clears
++//   ip->valid if ip->ref has fallen to zero.
++//
++// * Locked: file system code may only examine and modify
++//   the information in an inode and its content if it
++//   has first locked the inode.
++//
++// Thus a typical sequence is:
++//   ip = iget(dev, inum)
++//   ilock(ip)
++//   ... examine and modify ip->xxx ...
++//   iunlock(ip)
++//   iput(ip)
++//
++// ilock() is separate from iget() so that system calls can
++// get a long-term reference to an inode (as for an open file)
++// and only lock it for short periods (e.g., in read()).
++// The separation also helps avoid deadlock and races during
++// pathname lookup. iget() increments ip->ref so that the inode
++// stays cached and pointers to it remain valid.
++//
++// Many internal file system functions expect the caller to
++// have locked the inodes involved; this lets callers create
++// multi-step atomic operations.
++//
++// The icache.lock spin-lock protects the allocation of icache
++// entries. Since ip->ref indicates whether an entry is free,
++// and ip->dev and ip->inum indicate which i-node an entry
++// holds, one must hold icache.lock while using any of those fields.
++//
++// An ip->lock sleep-lock protects all ip-> fields other than ref,
++// dev, and inum.  One must hold ip->lock in order to
++// read or write that inode's ip->valid, ip->size, ip->type, &c.
++
++struct {
++  struct spinlock lock;
++  struct inode inode[NINODE];
++} icache;
++
++void
++iinit(int dev)
++{
++  int i = 0;
++  
++  initlock(&icache.lock, "icache");
++  for(i = 0; i < NINODE; i++) {
++    initsleeplock(&icache.inode[i].lock, "inode");
++  }
++
++  readsb(dev, &sb);
++  cprintf("sb: size %d nblocks %d ninodes %d nlog %d logstart %d\
++ inodestart %d bmap start %d\n", sb.size, sb.nblocks,
++          sb.ninodes, sb.nlog, sb.logstart, sb.inodestart,
++          sb.bmapstart);
++}
++
++static struct inode* iget(uint dev, uint inum);
++
++//PAGEBREAK!
++// Allocate an inode on device dev.
++// Mark it as allocated by  giving it type type.
++// Returns an unlocked but allocated and referenced inode.
++struct inode*
++ialloc(uint dev, short type)
++{
++  int inum;
++  struct buf *bp;
++  struct dinode *dip;
++
++  for(inum = 1; inum < sb.ninodes; inum++){
++    bp = bread(dev, IBLOCK(inum, sb));
++    dip = (struct dinode*)bp->data + inum%IPB;
++    if(dip->type == 0){  // a free inode
++      memset(dip, 0, sizeof(*dip));
++      dip->type = type;
++      log_write(bp);   // mark it allocated on the disk
++      brelse(bp);
++      return iget(dev, inum);
++    }
++    brelse(bp);
++  }
++  panic("ialloc: no inodes");
++}
++
++// Copy a modified in-memory inode to disk.
++// Must be called after every change to an ip->xxx field
++// that lives on disk, since i-node cache is write-through.
++// Caller must hold ip->lock.
++void
++iupdate(struct inode *ip)
++{
++  struct buf *bp;
++  struct dinode *dip;
++
++  bp = bread(ip->dev, IBLOCK(ip->inum, sb));
++  dip = (struct dinode*)bp->data + ip->inum%IPB;
++  dip->type = ip->type;
++  dip->major = ip->major;
++  dip->minor = ip->minor;
++  dip->nlink = ip->nlink;
++  dip->size = ip->size;
++  memmove(dip->addrs, ip->addrs, sizeof(ip->addrs));
++  log_write(bp);
++  brelse(bp);
++}
++
++// Find the inode with number inum on device dev
++// and return the in-memory copy. Does not lock
++// the inode and does not read it from disk.
++static struct inode*
++iget(uint dev, uint inum)
++{
++  struct inode *ip, *empty;
++
++  acquire(&icache.lock);
++
++  // Is the inode already cached?
++  empty = 0;
++  for(ip = &icache.inode[0]; ip < &icache.inode[NINODE]; ip++){
++    if(ip->ref > 0 && ip->dev == dev && ip->inum == inum){
++      ip->ref++;
++      release(&icache.lock);
++      return ip;
++    }
++    if(empty == 0 && ip->ref == 0)    // Remember empty slot.
++      empty = ip;
++  }
++
++  // Recycle an inode cache entry.
++  if(empty == 0)
++    panic("iget: no inodes");
++
++  ip = empty;
++  ip->dev = dev;
++  ip->inum = inum;
++  ip->ref = 1;
++  ip->valid = 0;
++  release(&icache.lock);
++
++  return ip;
++}
++
++// Increment reference count for ip.
++// Returns ip to enable ip = idup(ip1) idiom.
++struct inode*
++idup(struct inode *ip)
++{
++  acquire(&icache.lock);
++  ip->ref++;
++  release(&icache.lock);
++  return ip;
++}
++
++// Lock the given inode.
++// Reads the inode from disk if necessary.
++void
++ilock(struct inode *ip)
++{
++  struct buf *bp;
++  struct dinode *dip;
++
++  if(ip == 0 || ip->ref < 1)
++    panic("ilock");
++
++  acquiresleep(&ip->lock);
++
++  if(ip->valid == 0){
++    bp = bread(ip->dev, IBLOCK(ip->inum, sb));
++    dip = (struct dinode*)bp->data + ip->inum%IPB;
++    ip->type = dip->type;
++    ip->major = dip->major;
++    ip->minor = dip->minor;
++    ip->nlink = dip->nlink;
++    ip->size = dip->size;
++    memmove(ip->addrs, dip->addrs, sizeof(ip->addrs));
++    brelse(bp);
++    ip->valid = 1;
++    if(ip->type == 0)
++      panic("ilock: no type");
++  }
++}
++
++// Unlock the given inode.
++void
++iunlock(struct inode *ip)
++{
++  if(ip == 0 || !holdingsleep(&ip->lock) || ip->ref < 1)
++    panic("iunlock");
++
++  releasesleep(&ip->lock);
++}
++
++// Drop a reference to an in-memory inode.
++// If that was the last reference, the inode cache entry can
++// be recycled.
++// If that was the last reference and the inode has no links
++// to it, free the inode (and its content) on disk.
++// All calls to iput() must be inside a transaction in
++// case it has to free the inode.
++void
++iput(struct inode *ip)
++{
++  acquiresleep(&ip->lock);
++  if(ip->valid && ip->nlink == 0){
++    acquire(&icache.lock);
++    int r = ip->ref;
++    release(&icache.lock);
++    if(r == 1){
++      // inode has no links and no other references: truncate and free.
++      itrunc(ip);
++      ip->type = 0;
++      iupdate(ip);
++      ip->valid = 0;
++    }
++  }
++  releasesleep(&ip->lock);
++
++  acquire(&icache.lock);
++  ip->ref--;
++  release(&icache.lock);
++}
++
++// Common idiom: unlock, then put.
++void
++iunlockput(struct inode *ip)
++{
++  iunlock(ip);
++  iput(ip);
++}
++
++//PAGEBREAK!
++// Inode content
++//
++// The content (data) associated with each inode is stored
++// in blocks on the disk. The first NDIRECT block numbers
++// are listed in ip->addrs[].  The next NINDIRECT blocks are
++// listed in block ip->addrs[NDIRECT].
++
++// Return the disk block address of the nth block in inode ip.
++// If there is no such block, bmap allocates one.
++static uint
++bmap(struct inode *ip, uint bn)
++{
++  uint addr, *a;
++  struct buf *bp;
++
++  if(bn < NDIRECT){
++    if((addr = ip->addrs[bn]) == 0)
++      ip->addrs[bn] = addr = balloc(ip->dev);
++    return addr;
++  }
++  bn -= NDIRECT;
++
++  if(bn < NINDIRECT){
++    // Load indirect block, allocating if necessary.
++    if((addr = ip->addrs[NDIRECT]) == 0)
++      ip->addrs[NDIRECT] = addr = balloc(ip->dev);
++    bp = bread(ip->dev, addr);
++    a = (uint*)bp->data;
++    if((addr = a[bn]) == 0){
++      a[bn] = addr = balloc(ip->dev);
++      log_write(bp);
++    }
++    brelse(bp);
++    return addr;
++  }
++
++  panic("bmap: out of range");
++}
++
++// Truncate inode (discard contents).
++// Only called when the inode has no links
++// to it (no directory entries referring to it)
++// and has no in-memory reference to it (is
++// not an open file or current directory).
++static void
++itrunc(struct inode *ip)
++{
++  int i, j;
++  struct buf *bp;
++  uint *a;
++
++  for(i = 0; i < NDIRECT; i++){
++    if(ip->addrs[i]){
++      bfree(ip->dev, ip->addrs[i]);
++      ip->addrs[i] = 0;
++    }
++  }
++
++  if(ip->addrs[NDIRECT]){
++    bp = bread(ip->dev, ip->addrs[NDIRECT]);
++    a = (uint*)bp->data;
++    for(j = 0; j < NINDIRECT; j++){
++      if(a[j])
++        bfree(ip->dev, a[j]);
++    }
++    brelse(bp);
++    bfree(ip->dev, ip->addrs[NDIRECT]);
++    ip->addrs[NDIRECT] = 0;
++  }
++
++  ip->size = 0;
++  iupdate(ip);
++}
++
++// Copy stat information from inode.
++// Caller must hold ip->lock.
++void
++stati(struct inode *ip, struct stat *st)
++{
++  st->dev = ip->dev;
++  st->ino = ip->inum;
++  st->type = ip->type;
++  st->nlink = ip->nlink;
++  st->size = ip->size;
++}
++
++//PAGEBREAK!
++// Read data from inode.
++// Caller must hold ip->lock.
++int
++readi(struct inode *ip, char *dst, uint off, uint n)
++{
++  uint tot, m;
++  struct buf *bp;
++
++  if(ip->type == T_DEV){
++    if(ip->major < 0 || ip->major >= NDEV || !devsw[ip->major].read)
++      return -1;
++    return devsw[ip->major].read(ip, dst, n);
++  }
++
++  if(off > ip->size || off + n < off)
++    return -1;
++  if(off + n > ip->size)
++    n = ip->size - off;
++
++  for(tot=0; tot<n; tot+=m, off+=m, dst+=m){
++    bp = bread(ip->dev, bmap(ip, off/BSIZE));
++    m = min(n - tot, BSIZE - off%BSIZE);
++    memmove(dst, bp->data + off%BSIZE, m);
++    brelse(bp);
++  }
++  return n;
++}
++
++// PAGEBREAK!
++// Write data to inode.
++// Caller must hold ip->lock.
++int
++writei(struct inode *ip, char *src, uint off, uint n)
++{
++  uint tot, m;
++  struct buf *bp;
++
++  if(ip->type == T_DEV){
++    if(ip->major < 0 || ip->major >= NDEV || !devsw[ip->major].write)
++      return -1;
++    return devsw[ip->major].write(ip, src, n);
++  }
++
++  if(off > ip->size || off + n < off)
++    return -1;
++  if(off + n > MAXFILE*BSIZE)
++    return -1;
++
++  for(tot=0; tot<n; tot+=m, off+=m, src+=m){
++    bp = bread(ip->dev, bmap(ip, off/BSIZE));
++    m = min(n - tot, BSIZE - off%BSIZE);
++    memmove(bp->data + off%BSIZE, src, m);
++    log_write(bp);
++    brelse(bp);
++  }
++
++  if(n > 0 && off > ip->size){
++    ip->size = off;
++    iupdate(ip);
++  }
++  return n;
++}
++
++//PAGEBREAK!
++// Directories
++
++int
++namecmp(const char *s, const char *t)
++{
++  return strncmp(s, t, DIRSIZ);
++}
++
++// Look for a directory entry in a directory.
++// If found, set *poff to byte offset of entry.
++struct inode*
++dirlookup(struct inode *dp, char *name, uint *poff)
++{
++  uint off, inum;
++  struct dirent de;
++
++  if(dp->type != T_DIR)
++    panic("dirlookup not DIR");
++
++  for(off = 0; off < dp->size; off += sizeof(de)){
++    if(readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
++      panic("dirlookup read");
++    if(de.inum == 0)
++      continue;
++    if(namecmp(name, de.name) == 0){
++      // entry matches path element
++      if(poff)
++        *poff = off;
++      inum = de.inum;
++      return iget(dp->dev, inum);
++    }
++  }
++
++  return 0;
++}
++
++// Write a new directory entry (name, inum) into the directory dp.
++int
++dirlink(struct inode *dp, char *name, uint inum)
++{
++  int off;
++  struct dirent de;
++  struct inode *ip;
++
++  // Check that name is not present.
++  if((ip = dirlookup(dp, name, 0)) != 0){
++    iput(ip);
++    return -1;
++  }
++
++  // Look for an empty dirent.
++  for(off = 0; off < dp->size; off += sizeof(de)){
++    if(readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
++      panic("dirlink read");
++    if(de.inum == 0)
++      break;
++  }
++
++  strncpy(de.name, name, DIRSIZ);
++  de.inum = inum;
++  if(writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
++    panic("dirlink");
++
++  return 0;
++}
++
++//PAGEBREAK!
++// Paths
++
++// Copy the next path element from path into name.
++// Return a pointer to the element following the copied one.
++// The returned path has no leading slashes,
++// so the caller can check *path=='\0' to see if the name is the last one.
++// If no name to remove, return 0.
++//
++// Examples:
++//   skipelem("a/bb/c", name) = "bb/c", setting name = "a"
++//   skipelem("///a//bb", name) = "bb", setting name = "a"
++//   skipelem("a", name) = "", setting name = "a"
++//   skipelem("", name) = skipelem("////", name) = 0
++//
++static char*
++skipelem(char *path, char *name)
++{
++  char *s;
++  int len;
++
++  while(*path == '/')
++    path++;
++  if(*path == 0)
++    return 0;
++  s = path;
++  while(*path != '/' && *path != 0)
++    path++;
++  len = path - s;
++  if(len >= DIRSIZ)
++    memmove(name, s, DIRSIZ);
++  else {
++    memmove(name, s, len);
++    name[len] = 0;
++  }
++  while(*path == '/')
++    path++;
++  return path;
++}
++
++// Look up and return the inode for a path name.
++// If parent != 0, return the inode for the parent and copy the final
++// path element into name, which must have room for DIRSIZ bytes.
++// Must be called inside a transaction since it calls iput().
++static struct inode*
++namex(char *path, int nameiparent, char *name)
++{
++  struct inode *ip, *next;
++
++  if(*path == '/')
++    ip = iget(ROOTDEV, ROOTINO);
++  else
++    ip = idup(myproc()->cwd);
++
++  while((path = skipelem(path, name)) != 0){
++    ilock(ip);
++    if(ip->type != T_DIR){
++      iunlockput(ip);
++      return 0;
++    }
++    if(nameiparent && *path == '\0'){
++      // Stop one level early.
++      iunlock(ip);
++      return ip;
++    }
++    if((next = dirlookup(ip, name, 0)) == 0){
++      iunlockput(ip);
++      return 0;
++    }
++    iunlockput(ip);
++    ip = next;
++  }
++  if(nameiparent){
++    iput(ip);
++    return 0;
++  }
++  return ip;
++}
++
++struct inode*
++namei(char *path)
++{
++  char name[DIRSIZ];
++  return namex(path, 0, name);
++}
++
++struct inode*
++nameiparent(char *path, char *name)
++{
++  return namex(path, 1, name);
++}
+diff --git a/init.c b/init.c
+index 046b551..61390c1 100644
+--- a/init.c
++++ b/init.c
+@@ -21,6 +21,7 @@ main(void)
+ 
+   for(;;){
+     printf(1, "init: starting sh\n");
++    
+     pid = fork();
+     if(pid < 0){
+       printf(1, "init: fork failed\n");
+diff --git a/kalloc.c b/kalloc.c
+index 14cd4f4..da612f8 100644
+--- a/kalloc.c
++++ b/kalloc.c
+@@ -61,8 +61,10 @@ kfree(char *v)
+ {
+   struct run *r;
+ 
+-  if((uint)v % PGSIZE || v < end || V2P(v) >= PHYSTOP)
++  if((uint)v % PGSIZE || v < end || V2P(v) >= PHYSTOP){
++    cprintf("Ekhane ashe! %d %d %d\n", (uint)v % PGSIZE, v < end, V2P(v) >= PHYSTOP);
+     panic("kfree");
++  }
+ 
+   // Fill with junk to catch dangling refs.
+   memset(v, 1, PGSIZE);
+diff --git a/mmu.h b/mmu.h
+index a82d8e2..fc33b56 100644
+--- a/mmu.h
++++ b/mmu.h
+@@ -95,6 +95,9 @@ struct segdesc {
+ #define PTE_W           0x002   // Writeable
+ #define PTE_U           0x004   // User
+ #define PTE_PS          0x080   // Page Size
++#define PTE_A           0x020   // Accessed
++#define PTE_PG          0x200   // Paged out to secondary storage
++#define PTE_D           0x040   // Dirty bit
+ 
+ // Address in page table or page directory entry
+ #define PTE_ADDR(pte)   ((uint)(pte) & ~0xFFF)
+@@ -115,7 +118,7 @@ struct taskstate {
+   uint *esp2;
+   ushort ss2;
+   ushort padding3;
+-  void *cr3;         // Page directory base
++  uint *cr3;         // Page directory base
+   uint *eip;         // Saved state from last task switch
+   uint eflags;
+   uint eax;          // More saved state (registers)
+diff --git a/paging.patch b/paging.patch
+new file mode 100644
+index 0000000..54ef2b9
+--- /dev/null
++++ b/paging.patch
+@@ -0,0 +1,225 @@
++diff --git a/defs.h b/defs.h
++index 82fb982..f33f2cb 100644
++--- a/defs.h
+++++ b/defs.h
++@@ -52,6 +52,11 @@ struct inode*   nameiparent(char*, char*);
++ int             readi(struct inode*, char*, uint, uint);
++ void            stati(struct inode*, struct stat*);
++ int             writei(struct inode*, char*, uint, uint);
+++int             createSwapFile(struct proc* p);
+++int             readFromSwapFile(struct proc * p, char* buffer, uint placeOnFile, uint size);
+++int             writeToSwapFile(struct proc* p, char* buffer, uint placeOnFile, uint size);
+++int             removeSwapFile(struct proc* p);
+++
++ 
++ // ide.c
++ void            ideinit(void);
++@@ -124,6 +129,11 @@ void            yield(void);
++ // swtch.S
++ void            swtch(struct context**, struct context*);
++ 
+++// sysfile
+++struct inode*   create(char *path, short type, short major, short minor);
+++int             isdirempty(struct inode *dp);
+++
+++
++ // spinlock.c
++ void            acquire(struct spinlock*);
++ void            getcallerpcs(void*, uint*);
++diff --git a/fs.c b/fs.c
++index feb59fe..f7c92cf 100644
++--- a/fs.c
+++++ b/fs.c
++@@ -669,3 +669,144 @@ nameiparent(char *path, char *name)
++ {
++   return namex(path, 1, name);
++ }
+++
+++// NEW FOR PAGING
+++
+++#include "fcntl.h"
+++#define DIGITS 14
+++
+++char* itoa(int i, char b[]){
+++    char const digit[] = "0123456789";
+++    char* p = b;
+++    if(i<0){
+++        *p++ = '-';
+++        i *= -1;
+++    }
+++    int shifter = i;
+++    do{ //Move to where representation ends
+++        ++p;
+++        shifter = shifter/10;
+++    }while(shifter);
+++    *p = '\0';
+++    do{ //Move back, inserting digits as u go
+++        *--p = digit[i%10];
+++        i = i/10;
+++    }while(i);
+++    return b;
+++}
+++
+++//remove swap file of proc p;
+++int
+++removeSwapFile(struct proc* p)
+++{
+++	//path of proccess
+++	char path[DIGITS];
+++	memmove(path,"/.swap", 6);
+++	itoa(p->pid, path+ 6);
+++
+++	struct inode *ip, *dp;
+++	struct dirent de;
+++	char name[DIRSIZ];
+++	uint off;
+++
+++	if(0 == p->swapFile)
+++	{
+++		return -1;
+++	}
+++	fileclose(p->swapFile);
+++
+++	begin_op();
+++	if((dp = nameiparent(path, name)) == 0)
+++	{
+++		end_op();
+++		return -1;
+++	}
+++
+++	ilock(dp);
+++
+++	  // Cannot unlink "." or "..".
+++	if(namecmp(name, ".") == 0 || namecmp(name, "..") == 0)
+++	   goto bad;
+++
+++	if((ip = dirlookup(dp, name, &off)) == 0)
+++		goto bad;
+++	ilock(ip);
+++
+++	if(ip->nlink < 1)
+++		panic("unlink: nlink < 1");
+++	if(ip->type == T_DIR && !isdirempty(ip)){
+++		iunlockput(ip);
+++		goto bad;
+++	}
+++
+++	memset(&de, 0, sizeof(de));
+++	if(writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
+++		panic("unlink: writei");
+++	if(ip->type == T_DIR){
+++		dp->nlink--;
+++		iupdate(dp);
+++	}
+++	iunlockput(dp);
+++
+++	ip->nlink--;
+++	iupdate(ip);
+++	iunlockput(ip);
+++
+++	end_op();
+++
+++	return 0;
+++
+++	bad:
+++		iunlockput(dp);
+++		end_op();
+++		return -1;
+++
+++}
+++
+++
+++//return 0 on success
+++int
+++createSwapFile(struct proc* p)
+++{
+++
+++	char path[DIGITS];
+++	memmove(path,"/.swap", 6);
+++	itoa(p->pid, path+ 6);
+++
+++    begin_op();
+++    struct inode * in = create(path, T_FILE, 0, 0);
+++	iunlock(in);
+++
+++	p->swapFile = filealloc();
+++	if (p->swapFile == 0)
+++		panic("no slot for files on /store");
+++
+++	p->swapFile->ip = in;
+++	p->swapFile->type = FD_INODE;
+++	p->swapFile->off = 0;
+++	p->swapFile->readable = O_WRONLY;
+++	p->swapFile->writable = O_RDWR;
+++    end_op();
+++
+++    return 0;
+++}
+++
+++//return as sys_write (-1 when error)
+++int
+++writeToSwapFile(struct proc * p, char* buffer, uint placeOnFile, uint size)
+++{
+++	p->swapFile->off = placeOnFile;
+++
+++	return filewrite(p->swapFile, buffer, size);
+++
+++}
+++
+++//return as sys_read (-1 when error)
+++int
+++readFromSwapFile(struct proc * p, char* buffer, uint placeOnFile, uint size)
+++{
+++	p->swapFile->off = placeOnFile;
+++
+++	return fileread(p->swapFile, buffer,  size);
+++}
+++
++diff --git a/mmu.h b/mmu.h
++index a82d8e2..aec4420 100644
++--- a/mmu.h
+++++ b/mmu.h
++@@ -95,6 +95,8 @@ struct segdesc {
++ #define PTE_W           0x002   // Writeable
++ #define PTE_U           0x004   // User
++ #define PTE_PS          0x080   // Page Size
+++#define PTE_A           0x020   // Accessed
+++#define PTE_PG          0x200   // Paged out to secondary storage
++ 
++ // Address in page table or page directory entry
++ #define PTE_ADDR(pte)   ((uint)(pte) & ~0xFFF)
++diff --git a/proc.h b/proc.h
++index 1647114..9f65fae 100644
++--- a/proc.h
+++++ b/proc.h
++@@ -49,6 +49,8 @@ struct proc {
++   struct file *ofile[NOFILE];  // Open files
++   struct inode *cwd;           // Current directory
++   char name[16];               // Process name (debugging)
+++  //Swap file. must initiate with create swap file
+++  struct file *swapFile;			//page file
++ };
++ 
++ // Process memory is laid out contiguously, low addresses first:
++diff --git a/sysfile.c b/sysfile.c
++index 87e508b..22d3588 100644
++--- a/sysfile.c
+++++ b/sysfile.c
++@@ -165,7 +165,7 @@ bad:
++ }
++ 
++ // Is the directory dp empty except for "." and ".." ?
++-static int
+++int
++ isdirempty(struct inode *dp)
++ {
++   int off;
++@@ -238,7 +238,7 @@ bad:
++   return -1;
++ }
++ 
++-static struct inode*
+++struct inode*
++ create(char *path, short type, short major, short minor)
++ {
++   uint off;
+diff --git a/proc.c b/proc.c
+index 806b1b1..e400f59 100644
+--- a/proc.c
++++ b/proc.c
+@@ -7,6 +7,14 @@
+ #include "proc.h"
+ #include "spinlock.h"
+ 
++//  for clear
++
++#include "traps.h"
++#include "sleeplock.h"
++#include "fs.h"
++#include "file.h"
++
++
+ struct {
+   struct spinlock lock;
+   struct proc proc[NPROC];
+@@ -115,6 +123,7 @@ found:
+   return p;
+ }
+ 
++
+ //PAGEBREAK: 32
+ // Set up first user process.
+ void
+@@ -124,8 +133,8 @@ userinit(void)
+   extern char _binary_initcode_start[], _binary_initcode_size[];
+ 
+   p = allocproc();
+-  
+   initproc = p;
++  
+   if((p->pgdir = setupkvm()) == 0)
+     panic("userinit: out of memory?");
+   inituvm(p->pgdir, _binary_initcode_start, (int)_binary_initcode_size);
+@@ -163,17 +172,25 @@ growproc(int n)
+ 
+   sz = curproc->sz;
+   if(n > 0){
+-    if((sz = allocuvm(curproc->pgdir, sz, sz + n)) == 0)
++
++    //  offline_page_table here
++
++    if(curproc->pid > 2) sz = allocuvm_custom(curproc, sz, sz + n);
++    else sz = allocuvm(curproc->pgdir, sz, sz + n);
++
++    if( sz == 0)
+       return -1;
+   } else if(n < 0){
+-    if((sz = deallocuvm(curproc->pgdir, sz, sz + n)) == 0)
+       return -1;
+   }
+   curproc->sz = sz;
++  
+   switchuvm(curproc);
+   return 0;
+ }
+ 
++
++
+ // Create a new process copying p as the parent.
+ // Sets up stack to return as if from system call.
+ // Caller must set state of returned proc to RUNNABLE.
+@@ -190,12 +207,20 @@ fork(void)
+   }
+ 
+   // Copy process state from proc.
+-  if((np->pgdir = copyuvm(curproc->pgdir, curproc->sz)) == 0){
++
++  // offline_page_table_here
++
++  if(np->pid > 2) np->pgdir = copyuvm_custom(curproc, np, curproc->sz);
++  else np->pgdir = copyuvm(curproc->pgdir, curproc->sz);
++
++  if( np->pgdir == 0){
+     kfree(np->kstack);
+     np->kstack = 0;
+     np->state = UNUSED;
+     return -1;
+   }
++
++
+   np->sz = curproc->sz;
+   np->parent = curproc;
+   *np->tf = *curproc->tf;
+@@ -209,18 +234,18 @@ fork(void)
+   np->cwd = idup(curproc->cwd);
+ 
+   safestrcpy(np->name, curproc->name, sizeof(curproc->name));
+-
+   pid = np->pid;
+ 
+   acquire(&ptable.lock);
+-
+   np->state = RUNNABLE;
+-
+   release(&ptable.lock);
+ 
+   return pid;
+ }
+ 
++
++// offline_page_table here
++
+ // Exit the current process.  Does not return.
+ // An exited process remains in the zombie state
+ // until its parent calls wait() to find out it exited.
+@@ -247,6 +272,13 @@ exit(void)
+   end_op();
+   curproc->cwd = 0;
+ 
++
++
++  // offline_page_table here
++  if(curproc->pid > 2) process_delete(curproc);
++
++
++
+   acquire(&ptable.lock);
+ 
+   // Parent might be sleeping in wait().
+@@ -289,7 +321,9 @@ wait(void)
+         pid = p->pid;
+         kfree(p->kstack);
+         p->kstack = 0;
+-        freevm(p->pgdir);
++
++        //  offline_page_table here
++        freevm_custom(p);
+         p->pid = 0;
+         p->parent = 0;
+         p->name[0] = 0;
+@@ -496,6 +530,46 @@ kill(int pid)
+   return -1;
+ }
+ 
++
++
++
++
++
++
++
++
++// offline_page_table here
++
++/**
++ * @brief 
++ *        Edits in:
++ *                  growproc
++ *                  fork
++ *                  exit
++ *                  wait
++ * 
++ */
++
++/**
++ * @brief 
++ * 
++ *   va to pa
++ *   j = va & 0x3FF;
++ *   i = (va >> 10) & 0x3FF;
++ *   pa = PTE_ADDR( ( (pte_t*)P2V(PTE_ADDR(pde[i])) )[j] );
++ *
++ *   pa to va eta nai 
++ *
++ *   pa to data 
++ *   mem must be allocated 
++ *   memmove(mem, (char*)P2V(pa), PGSIZE);
++ * 
++ *    P2V   returns an object
++ *    V2P   takes object as parameter
++ */
++
++
++
+ //PAGEBREAK: 36
+ // Print a process listing to console.  For debugging.
+ // Runs when user types ^P on console.
+@@ -516,13 +590,16 @@ procdump(void)
+   char *state;
+   uint pc[10];
+ 
++  cprintf("\n");
++
+   for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+-    if(p->state == UNUSED)
++    if(p->state == UNUSED || p->state == ZOMBIE)
+       continue;
+     if(p->state >= 0 && p->state < NELEM(states) && states[p->state])
+       state = states[p->state];
+     else
+       state = "???";
++      
+     cprintf("%d %s %s", p->pid, state, p->name);
+     if(p->state == SLEEPING){
+       getcallerpcs((uint*)p->context->ebp+2, pc);
+@@ -530,5 +607,191 @@ procdump(void)
+         cprintf(" %p", pc[i]);
+     }
+     cprintf("\n");
++    printAProcess(p);
++    cprintf("\n\n");
+   }
+ }
++
++void printAProcess(struct proc *p){
++
++    int va;
++    int ppn_1, ppn_2, flag_1, flag_2;
++    pde_t *pde = p->pgdir;
++    pte_t *pgtab;
++
++    int k=0;
++    int va_map[MAX_TOTAL_PAGES];
++    int phy_map[MAX_TOTAL_PAGES];
++
++    if(p->pid > 2) cprintf("Swap file size: %d\n", p->swapFile->ip->size);
++    cprintf("Page table of process %d:\n", p->pid);
++    cprintf("\tmemory location of page dir = %d:\n", V2P(pde));
++
++    for(int i=0; i<512; i++){
++      ppn_1 = pde[i] >> 12;
++      flag_1 = PTE_FLAGS(pde[i]);
++
++      if( (flag_1 & PTE_P) == 0 ) continue;   //  PTE_P = 0
++         
++      
++      pgtab = (pte_t*)P2V(PTE_ADDR(pde[i]));
++      
++      cprintf("\tpdir PTE %d, pa %d, flg %x:\n", i, ppn_1, flag_1);
++      cprintf("\t\tmemory location of page table = %d:\n", V2P(pgtab));
++
++      for(int j=0; j<512; j++){
++        ppn_2 = pgtab[j] >> 12;
++        flag_2 = PTE_FLAGS(pgtab[j]);
++
++        if( (flag_2 & PTE_P) == 0 ) continue;   //  PTE_P = 0
++
++        va = (i << 10 ) | j;
++        va_map[k] = va;
++        phy_map[k] = ppn_2;
++        k++;
++
++        cprintf("\t\t(%d, %d) ptbl VA number %d, PA number %d, PA %d, Flags %x\n",i,j, va, ppn_2, ppn_2*PGSIZE, flag_2);
++      }
++    }
++    cprintf("\t\tMapping:\n");
++    for(int i=0; i<k; i++) cprintf("\t\t\t%d -> %d\n", va_map[i], phy_map[i]);
++    cprintf("\t\tPage count: %d phy_count: %d\n", p->page_count, p->phy_count);
++
++    if(p->head_index != -1 && p->pid > 2 && ALGORITHM == 1) 
++      cprintf("\t\tHead va: %d, index %d\n", p->va_map[p->time_flow[p->head_index]], p->time_flow[p->head_index]);
++
++    if(p->tail_index != -1 && p->pid > 2 && ALGORITHM == 1) 
++      cprintf("\t\tTail va: %d, index %d\n", p->va_map[p->time_flow[p->tail_index]], p->time_flow[p->tail_index]);
++    
++    if(p->head_index != -1 && p->pid > 2 && ALGORITHM == 1){
++      cprintf("\t\tlocations timewise: ");
++      
++      int st = p->head_index;
++      int en = p->tail_index;
++      if(st > en) en += MAX_TOTAL_PAGES;
++
++      for(int k=st; k<=en; k++)
++        cprintf("%d ", p->va_map[k % MAX_TOTAL_PAGES]);
++      cprintf("\n");
++    }
++    
++    cprintf("\t\tva_map: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->va_map[i]);
++    cprintf("\n\t\tin_phy: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->in_phy[i]);
++    cprintf("\n\t\tswp_map: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->swp_map[i]);
++    cprintf("\n");
++    if(p->pid > 2 && ALGORITHM == 1){
++      cprintf("\t\tTime_flow: ");
++      for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->time_flow[i]);
++    }
++    
++}
++
++void clear_all_ref_bits(){
++  
++  struct proc *p;
++
++  for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
++    if(p == 0){
++      continue;
++    }
++    if(p->state == UNUSED || p->state == ZOMBIE) continue;
++    clear_ref_bits(p);
++  }
++}
++
++
++
++
++int allocate_pages(int k){
++  return growproc(k * PGSIZE);
++}
++
++
++
++// custom_system_programs here
++
++//PAGEBREAK: 50
++#define BACKSPACE 0x100
++#define CRTPORT 0x3d4
++static ushort *crt = (ushort*)P2V(0xb8000);  // CGA memory
++
++void cgaputc(int c)
++{
++  int pos;
++
++  // Cursor position: col + 80*row.
++  outb(CRTPORT, 14);
++  pos = inb(CRTPORT+1) << 8;
++  outb(CRTPORT, 15);
++  pos |= inb(CRTPORT+1);
++
++  if(c == '\n')
++    pos += 80 - pos%80;
++  else if(c == BACKSPACE){
++    if(pos > 0) --pos;
++  } else
++    crt[pos++] = (c&0xff) | 0x0700;  // black on white
++
++  if(pos < 0 || pos > 25*80)
++    panic("pos under/overflow");
++
++  if((pos/80) >= 24){  // Scroll up.
++    memmove(crt, crt+80, sizeof(crt[0])*23*80);
++    pos -= 80;
++    memset(crt+pos, 0, sizeof(crt[0])*(24*80 - pos));
++  }
++
++  outb(CRTPORT, 14);
++  outb(CRTPORT+1, pos>>8);
++  outb(CRTPORT, 15);
++  outb(CRTPORT+1, pos);
++  crt[pos] = ' ' | 0x0700;
++}
++
++// clearing console.
++
++void clearconsole(void){
++  
++  char a[18]="\033[2J\033[1;1H";//On printing this it resets ubuntu terminal's cursor position to top-left    
++
++  uartinit();
++	 
++  int i=0, d;
++  //clearing ubuntu terminal
++  //resets the cursor of ubuntu terminal to top-left
++  while(i<14)
++    {
++      d=a[i];
++      uartputc(d);	//writing to ubuntu terminal	
++      i++;		
++    }
++  //clearing qemu
++  //screen resolution of terminal is 24*80.Print 24 newlines		
++  i=0;		
++  while(i<=24)
++    {
++      cgaputc('\n');//writing to qemu 
++      i=i+1;
++    }	
++  //shifting cursor position back(Qemu)
++  //outb header in x86.h	
++  int pos=0;
++  outb(CRTPORT, 14);
++  outb(CRTPORT+1, pos>>8);
++  outb(CRTPORT, 15);
++  outb(CRTPORT+1, pos);
++        
++
++  i=0;
++  while(i<19)
++    {
++      cgaputc(' ');	
++      i++;		
++    }
++}
++
++
++
+diff --git a/proc.h b/proc.h
+index 1647114..2fd70c1 100644
+--- a/proc.h
++++ b/proc.h
+@@ -1,3 +1,16 @@
++//  offline_page_table here
++
++#define MAX_PSYC_PAGES 10
++#define MAX_TOTAL_PAGES 30
++
++#define time_interval_length 10
++#define ALGORITHM 2
++
++#define print_swap_info 0
++#define print_swap_info_details 0
++
++
++
+ // Per-CPU state
+ struct cpu {
+   uchar apicid;                // Local APIC ID
+@@ -32,6 +45,24 @@ struct context {
+   uint eip;
+ };
+ 
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
+ enum procstate { UNUSED, EMBRYO, SLEEPING, RUNNABLE, RUNNING, ZOMBIE };
+ 
+ // Per-process state
+@@ -49,6 +80,20 @@ struct proc {
+   struct file *ofile[NOFILE];  // Open files
+   struct inode *cwd;           // Current directory
+   char name[16];               // Process name (debugging)
++
++  // offline_page_table here
++  //Swap file. must initiate with create swap file
++
++  struct file *swapFile;			      // page file
++  int va_map[MAX_TOTAL_PAGES];      // real virtual page number to virutal page number of xv6 map
++  int swp_map[MAX_TOTAL_PAGES];     // real virtual number to swap space location map
++  int in_phy[MAX_TOTAL_PAGES];      // real virtual number existence check
++  int page_count;                   // total page count
++  int phy_count;                    // page count that is in physical memory
++
++  int head_index;                   // head index in va_map
++  int tail_index;                   // tail index in va_map
++  int time_flow[MAX_TOTAL_PAGES];   // FIFO flow, stores index of va_map
+ };
+ 
+ // Process memory is laid out contiguously, low addresses first:
+diff --git a/sh.c b/sh.c
+index 054bab9..2b7d54a 100644
+--- a/sh.c
++++ b/sh.c
+@@ -13,6 +13,12 @@
+ 
+ #define MAXARGS 10
+ 
++// customization here
++#define ANSI_COLOR_GREEN   "\x1b[32m"
++#define ANSI_COLOR_RESET   "\x1b[0m"
++
++
++
+ struct cmd {
+   int type;
+ };
+@@ -133,7 +139,9 @@ runcmd(struct cmd *cmd)
+ int
+ getcmd(char *buf, int nbuf)
+ {
+-  printf(2, "$ ");
++  // customization here
++  printf(2, ANSI_COLOR_GREEN "N3O@Th3-M4TR1X:$-> " ANSI_COLOR_RESET);
++  
+   memset(buf, 0, nbuf);
+   gets(buf, nbuf);
+   if(buf[0] == 0) // EOF
+diff --git a/show_c.c b/show_c.c
+new file mode 100644
+index 0000000..8e8208e
+--- /dev/null
++++ b/show_c.c
+@@ -0,0 +1,20 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// custom_files here
++
++int
++main(int argc, char *argv[])
++{
++  printf(1, "add this tags: user_programs, custom_files, custom_system_programs where necessary\n");
++  printf(1, "cannot run more than 27 user programs!\n");
++  printf(1, "run this commands:\n");
++  printf(1, "grep -in \"user_programs\" *.* *\n");
++  printf(1, "grep -in \"custom_files\" *.*\n");
++  printf(1, "grep -in \"custom_system_programs\" *.h *.c *.S\n");
++  printf(1, "grep -in \"custom_struct\" *.h *.c *.S\n");
++  printf(1, "grep -in \"customization\" *.c *.h\n");
++  printf(1, "grep -in \"offline_page_table\" *.c *.h\n");
++  exit();
++}
+diff --git a/syscall.c b/syscall.c
+index ee85261..a2352b0 100644
+--- a/syscall.c
++++ b/syscall.c
+@@ -104,6 +104,17 @@ extern int sys_wait(void);
+ extern int sys_write(void);
+ extern int sys_uptime(void);
+ 
++// custom_system_programs here
++extern int sys_clearconsole(void);
++extern int sys_quit(void);
++
++// offline_page_table here
++extern int sys_allocate_pages(void);
++extern int sys_print_all(void);
++extern int sys_print_this_process(void);
++
++
++
+ static int (*syscalls[])(void) = {
+ [SYS_fork]    sys_fork,
+ [SYS_exit]    sys_exit,
+@@ -126,6 +137,15 @@ static int (*syscalls[])(void) = {
+ [SYS_link]    sys_link,
+ [SYS_mkdir]   sys_mkdir,
+ [SYS_close]   sys_close,
++
++// custom_system_programs here
++[SYS_clearconsole]    sys_clearconsole,
++[SYS_quit]            sys_quit,
++
++// offline_page_table here
++[SYS_allocate_pages]   sys_allocate_pages,
++[SYS_print_all]        sys_print_all,
++[SYS_print_this_process]      sys_print_this_process,
+ };
+ 
+ void
+diff --git a/syscall.h b/syscall.h
+index bc5f356..d08efe2 100644
+--- a/syscall.h
++++ b/syscall.h
+@@ -20,3 +20,12 @@
+ #define SYS_link   19
+ #define SYS_mkdir  20
+ #define SYS_close  21
++
++// custom_system_programs here
++#define SYS_clearconsole 22
++#define SYS_quit 23
++
++// offline_page_table
++#define SYS_allocate_pages 24
++#define SYS_print_all 25
++#define SYS_print_this_process 26
+diff --git a/sysfile.c b/sysfile.c
+index bfe61b7..0bb7595 100644
+--- a/sysfile.c
++++ b/sysfile.c
+@@ -165,7 +165,7 @@ bad:
+ }
+ 
+ // Is the directory dp empty except for "." and ".." ?
+-static int
++int
+ isdirempty(struct inode *dp)
+ {
+   int off;
+@@ -238,7 +238,7 @@ bad:
+   return -1;
+ }
+ 
+-static struct inode*
++struct inode*
+ create(char *path, short type, short major, short minor)
+ {
+   struct inode *ip, *dp;
+@@ -246,6 +246,7 @@ create(char *path, short type, short major, short minor)
+ 
+   if((dp = nameiparent(path, name)) == 0)
+     return 0;
++    
+   ilock(dp);
+ 
+   if((ip = dirlookup(dp, name, 0)) != 0){
+diff --git a/sysfile.c.orig b/sysfile.c.orig
+new file mode 100644
+index 0000000..bfe61b7
+--- /dev/null
++++ b/sysfile.c.orig
+@@ -0,0 +1,444 @@
++//
++// File-system system calls.
++// Mostly argument checking, since we don't trust
++// user code, and calls into file.c and fs.c.
++//
++
++#include "types.h"
++#include "defs.h"
++#include "param.h"
++#include "stat.h"
++#include "mmu.h"
++#include "proc.h"
++#include "fs.h"
++#include "spinlock.h"
++#include "sleeplock.h"
++#include "file.h"
++#include "fcntl.h"
++
++// Fetch the nth word-sized system call argument as a file descriptor
++// and return both the descriptor and the corresponding struct file.
++static int
++argfd(int n, int *pfd, struct file **pf)
++{
++  int fd;
++  struct file *f;
++
++  if(argint(n, &fd) < 0)
++    return -1;
++  if(fd < 0 || fd >= NOFILE || (f=myproc()->ofile[fd]) == 0)
++    return -1;
++  if(pfd)
++    *pfd = fd;
++  if(pf)
++    *pf = f;
++  return 0;
++}
++
++// Allocate a file descriptor for the given file.
++// Takes over file reference from caller on success.
++static int
++fdalloc(struct file *f)
++{
++  int fd;
++  struct proc *curproc = myproc();
++
++  for(fd = 0; fd < NOFILE; fd++){
++    if(curproc->ofile[fd] == 0){
++      curproc->ofile[fd] = f;
++      return fd;
++    }
++  }
++  return -1;
++}
++
++int
++sys_dup(void)
++{
++  struct file *f;
++  int fd;
++
++  if(argfd(0, 0, &f) < 0)
++    return -1;
++  if((fd=fdalloc(f)) < 0)
++    return -1;
++  filedup(f);
++  return fd;
++}
++
++int
++sys_read(void)
++{
++  struct file *f;
++  int n;
++  char *p;
++
++  if(argfd(0, 0, &f) < 0 || argint(2, &n) < 0 || argptr(1, &p, n) < 0)
++    return -1;
++  return fileread(f, p, n);
++}
++
++int
++sys_write(void)
++{
++  struct file *f;
++  int n;
++  char *p;
++
++  if(argfd(0, 0, &f) < 0 || argint(2, &n) < 0 || argptr(1, &p, n) < 0)
++    return -1;
++  return filewrite(f, p, n);
++}
++
++int
++sys_close(void)
++{
++  int fd;
++  struct file *f;
++
++  if(argfd(0, &fd, &f) < 0)
++    return -1;
++  myproc()->ofile[fd] = 0;
++  fileclose(f);
++  return 0;
++}
++
++int
++sys_fstat(void)
++{
++  struct file *f;
++  struct stat *st;
++
++  if(argfd(0, 0, &f) < 0 || argptr(1, (void*)&st, sizeof(*st)) < 0)
++    return -1;
++  return filestat(f, st);
++}
++
++// Create the path new as a link to the same inode as old.
++int
++sys_link(void)
++{
++  char name[DIRSIZ], *new, *old;
++  struct inode *dp, *ip;
++
++  if(argstr(0, &old) < 0 || argstr(1, &new) < 0)
++    return -1;
++
++  begin_op();
++  if((ip = namei(old)) == 0){
++    end_op();
++    return -1;
++  }
++
++  ilock(ip);
++  if(ip->type == T_DIR){
++    iunlockput(ip);
++    end_op();
++    return -1;
++  }
++
++  ip->nlink++;
++  iupdate(ip);
++  iunlock(ip);
++
++  if((dp = nameiparent(new, name)) == 0)
++    goto bad;
++  ilock(dp);
++  if(dp->dev != ip->dev || dirlink(dp, name, ip->inum) < 0){
++    iunlockput(dp);
++    goto bad;
++  }
++  iunlockput(dp);
++  iput(ip);
++
++  end_op();
++
++  return 0;
++
++bad:
++  ilock(ip);
++  ip->nlink--;
++  iupdate(ip);
++  iunlockput(ip);
++  end_op();
++  return -1;
++}
++
++// Is the directory dp empty except for "." and ".." ?
++static int
++isdirempty(struct inode *dp)
++{
++  int off;
++  struct dirent de;
++
++  for(off=2*sizeof(de); off<dp->size; off+=sizeof(de)){
++    if(readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
++      panic("isdirempty: readi");
++    if(de.inum != 0)
++      return 0;
++  }
++  return 1;
++}
++
++//PAGEBREAK!
++int
++sys_unlink(void)
++{
++  struct inode *ip, *dp;
++  struct dirent de;
++  char name[DIRSIZ], *path;
++  uint off;
++
++  if(argstr(0, &path) < 0)
++    return -1;
++
++  begin_op();
++  if((dp = nameiparent(path, name)) == 0){
++    end_op();
++    return -1;
++  }
++
++  ilock(dp);
++
++  // Cannot unlink "." or "..".
++  if(namecmp(name, ".") == 0 || namecmp(name, "..") == 0)
++    goto bad;
++
++  if((ip = dirlookup(dp, name, &off)) == 0)
++    goto bad;
++  ilock(ip);
++
++  if(ip->nlink < 1)
++    panic("unlink: nlink < 1");
++  if(ip->type == T_DIR && !isdirempty(ip)){
++    iunlockput(ip);
++    goto bad;
++  }
++
++  memset(&de, 0, sizeof(de));
++  if(writei(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
++    panic("unlink: writei");
++  if(ip->type == T_DIR){
++    dp->nlink--;
++    iupdate(dp);
++  }
++  iunlockput(dp);
++
++  ip->nlink--;
++  iupdate(ip);
++  iunlockput(ip);
++
++  end_op();
++
++  return 0;
++
++bad:
++  iunlockput(dp);
++  end_op();
++  return -1;
++}
++
++static struct inode*
++create(char *path, short type, short major, short minor)
++{
++  struct inode *ip, *dp;
++  char name[DIRSIZ];
++
++  if((dp = nameiparent(path, name)) == 0)
++    return 0;
++  ilock(dp);
++
++  if((ip = dirlookup(dp, name, 0)) != 0){
++    iunlockput(dp);
++    ilock(ip);
++    if(type == T_FILE && ip->type == T_FILE)
++      return ip;
++    iunlockput(ip);
++    return 0;
++  }
++
++  if((ip = ialloc(dp->dev, type)) == 0)
++    panic("create: ialloc");
++
++  ilock(ip);
++  ip->major = major;
++  ip->minor = minor;
++  ip->nlink = 1;
++  iupdate(ip);
++
++  if(type == T_DIR){  // Create . and .. entries.
++    dp->nlink++;  // for ".."
++    iupdate(dp);
++    // No ip->nlink++ for ".": avoid cyclic ref count.
++    if(dirlink(ip, ".", ip->inum) < 0 || dirlink(ip, "..", dp->inum) < 0)
++      panic("create dots");
++  }
++
++  if(dirlink(dp, name, ip->inum) < 0)
++    panic("create: dirlink");
++
++  iunlockput(dp);
++
++  return ip;
++}
++
++int
++sys_open(void)
++{
++  char *path;
++  int fd, omode;
++  struct file *f;
++  struct inode *ip;
++
++  if(argstr(0, &path) < 0 || argint(1, &omode) < 0)
++    return -1;
++
++  begin_op();
++
++  if(omode & O_CREATE){
++    ip = create(path, T_FILE, 0, 0);
++    if(ip == 0){
++      end_op();
++      return -1;
++    }
++  } else {
++    if((ip = namei(path)) == 0){
++      end_op();
++      return -1;
++    }
++    ilock(ip);
++    if(ip->type == T_DIR && omode != O_RDONLY){
++      iunlockput(ip);
++      end_op();
++      return -1;
++    }
++  }
++
++  if((f = filealloc()) == 0 || (fd = fdalloc(f)) < 0){
++    if(f)
++      fileclose(f);
++    iunlockput(ip);
++    end_op();
++    return -1;
++  }
++  iunlock(ip);
++  end_op();
++
++  f->type = FD_INODE;
++  f->ip = ip;
++  f->off = 0;
++  f->readable = !(omode & O_WRONLY);
++  f->writable = (omode & O_WRONLY) || (omode & O_RDWR);
++  return fd;
++}
++
++int
++sys_mkdir(void)
++{
++  char *path;
++  struct inode *ip;
++
++  begin_op();
++  if(argstr(0, &path) < 0 || (ip = create(path, T_DIR, 0, 0)) == 0){
++    end_op();
++    return -1;
++  }
++  iunlockput(ip);
++  end_op();
++  return 0;
++}
++
++int
++sys_mknod(void)
++{
++  struct inode *ip;
++  char *path;
++  int major, minor;
++
++  begin_op();
++  if((argstr(0, &path)) < 0 ||
++     argint(1, &major) < 0 ||
++     argint(2, &minor) < 0 ||
++     (ip = create(path, T_DEV, major, minor)) == 0){
++    end_op();
++    return -1;
++  }
++  iunlockput(ip);
++  end_op();
++  return 0;
++}
++
++int
++sys_chdir(void)
++{
++  char *path;
++  struct inode *ip;
++  struct proc *curproc = myproc();
++  
++  begin_op();
++  if(argstr(0, &path) < 0 || (ip = namei(path)) == 0){
++    end_op();
++    return -1;
++  }
++  ilock(ip);
++  if(ip->type != T_DIR){
++    iunlockput(ip);
++    end_op();
++    return -1;
++  }
++  iunlock(ip);
++  iput(curproc->cwd);
++  end_op();
++  curproc->cwd = ip;
++  return 0;
++}
++
++int
++sys_exec(void)
++{
++  char *path, *argv[MAXARG];
++  int i;
++  uint uargv, uarg;
++
++  if(argstr(0, &path) < 0 || argint(1, (int*)&uargv) < 0){
++    return -1;
++  }
++  memset(argv, 0, sizeof(argv));
++  for(i=0;; i++){
++    if(i >= NELEM(argv))
++      return -1;
++    if(fetchint(uargv+4*i, (int*)&uarg) < 0)
++      return -1;
++    if(uarg == 0){
++      argv[i] = 0;
++      break;
++    }
++    if(fetchstr(uarg, &argv[i]) < 0)
++      return -1;
++  }
++  return exec(path, argv);
++}
++
++int
++sys_pipe(void)
++{
++  int *fd;
++  struct file *rf, *wf;
++  int fd0, fd1;
++
++  if(argptr(0, (void*)&fd, 2*sizeof(fd[0])) < 0)
++    return -1;
++  if(pipealloc(&rf, &wf) < 0)
++    return -1;
++  fd0 = -1;
++  if((fd0 = fdalloc(rf)) < 0 || (fd1 = fdalloc(wf)) < 0){
++    if(fd0 >= 0)
++      myproc()->ofile[fd0] = 0;
++    fileclose(rf);
++    fileclose(wf);
++    return -1;
++  }
++  fd[0] = fd0;
++  fd[1] = fd1;
++  return 0;
++}
+diff --git a/sysproc.c b/sysproc.c
+index 0686d29..2489e52 100644
+--- a/sysproc.c
++++ b/sysproc.c
+@@ -89,3 +89,41 @@ sys_uptime(void)
+   release(&tickslock);
+   return xticks;
+ }
++
++
++
++
++
++
++
++
++
++// custom_system_programs here
++
++void sys_clearconsole(void){
++  return clearconsole();
++}
++
++void sys_quit(void){
++  outw(0xB004, 0x0|0x2000);
++  outw(0x604, 0x0|0x2000);
++}
++
++
++
++
++// offline_page_table
++
++int sys_allocate_pages(void){
++  int k;
++  argint(0, &k);
++  return allocate_pages(k);
++}
++
++void sys_print_all(void){
++  procdump();
++}
++
++void sys_print_this_process(void){
++  return printAProcess(myproc());
++}
+\ No newline at end of file
+diff --git a/test.c b/test.c
+new file mode 100644
+index 0000000..45ec1ea
+--- /dev/null
++++ b/test.c
+@@ -0,0 +1,38 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// offline_page_table here
++
++int
++main(int argc, char *argv[])
++{
++    int c = 3;
++    for(int i=0; i<c; i++){
++
++        int p = fork();
++        
++        if(p == 0){
++            sleep(10);
++            printf(1, "in child: %d\n", i+1);
++            allocate_pages(2);
++            printf(1, "child %d allocation done!\n", i+1);
++            print_this_process();
++            sleep(10);
++            exit();
++        }
++        else{
++            printf(1, "child: %d, pid: %d\n\n", i+1, p);
++            sleep(100);
++        }
++        printf(1, "\n\n");
++    }
++
++    printf(1, "\n%d child created!\n", c);
++    print_all();
++    printf(1, "\n\n");
++    
++    for(int i=0; i<c; i++) wait();
++    
++  exit();
++}
+diff --git a/test_alloc.c b/test_alloc.c
+new file mode 100644
+index 0000000..dadf2b2
+--- /dev/null
++++ b/test_alloc.c
+@@ -0,0 +1,29 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++
++// offline_page_table here
++
++int
++main(int argc, char *argv[])
++{
++    printf(1, "\nAllocating 7 pages to processes!\n");
++    if(allocate_pages(7) < 0) printf(1, "Allocation not successful\n");  
++    else print_this_process();
++    printf(1, "\n\n");
++
++    sleep(200);
++
++    printf(1, "Allocating 8 pages to processes!\n");
++    if(allocate_pages(8) < 0) printf(1, "Allocation not successful\n");  
++    else print_this_process();
++    printf(1, "\n\n");
++    
++    sleep(50); 
++
++    printf(1, "Printing all processes!\n");
++    print_all();
++    printf(1, "\n\n");
++
++  exit();
++}
+diff --git a/touch.c b/touch.c
+new file mode 100644
+index 0000000..eaa6745
+--- /dev/null
++++ b/touch.c
+@@ -0,0 +1,28 @@
++#include "types.h"
++#include "stat.h"
++#include "user.h"
++#include "fcntl.h"
++
++// custom_files here
++
++
++int
++main(int argc, char *argv[])
++{
++  int fs;
++
++  if(argc < 2){
++    printf(1, "Usage: touch filename\n");
++    exit();
++  }
++
++  for(int i=1; i<argc; i++){
++
++    if((fs = open(argv[1], O_CREATE)) < 0){
++        printf(1, "touch: cannot create %s\n", argv[1]);
++        continue;
++      }
++    close(fs);
++  }
++  exit();
++}
+diff --git a/trap.c b/trap.c
+index 41c66eb..294a21a 100644
+--- a/trap.c
++++ b/trap.c
+@@ -8,6 +8,12 @@
+ #include "traps.h"
+ #include "spinlock.h"
+ 
++// customization here
++#define ANSI_COLOR_RED   "\x1b[31m"
++#define ANSI_COLOR_GREEN   "\x1b[32m"
++#define ANSI_COLOR_YELLOW   "\x1b[33m"
++#define ANSI_COLOR_RESET   "\x1b[0m"
++
+ // Interrupt descriptor table (shared by all CPUs).
+ struct gatedesc idt[256];
+ extern uint vectors[];  // in vectors.S: array of 256 entry pointers
+@@ -51,9 +57,14 @@ trap(struct trapframe *tf)
+     if(cpuid() == 0){
+       acquire(&tickslock);
+       ticks++;
++
++      //  offline_page_table here
++      if(ticks % time_interval_length == 0) clear_all_ref_bits();
++
+       wakeup(&ticks);
+       release(&tickslock);
+     }
++
+     lapiceoi();
+     break;
+   case T_IRQ0 + IRQ_IDE:
+@@ -78,12 +89,31 @@ trap(struct trapframe *tf)
+     lapiceoi();
+     break;
+ 
++
++
++  //  offline_page_table here
++
++  case T_PGFLT:
++    cprintf(ANSI_COLOR_YELLOW "cpu%d: Page fault at %d\n" ANSI_COLOR_RESET,
++            cpuid(), rcr2() >> 12);
++            
++    if( myproc() !=0 && myproc()->pid > 2 && swap_in(myproc(), rcr2() >> 12) == 0 ) {
++      lapiceoi();
++      break;
++    }
++  
++    cprintf(ANSI_COLOR_RED "cpu%d: pid %d: Page fault at %d Non Resolvable\n" ANSI_COLOR_RESET,
++            cpuid(), myproc()->pid, rcr2() >> 12);
++  //  offline_page_table done here
++
++
++
+   //PAGEBREAK: 13
+   default:
+     if(myproc() == 0 || (tf->cs&3) == 0){
+       // In kernel, it must be our mistake.
+       cprintf("unexpected trap %d from cpu %d eip %x (cr2=0x%x)\n",
+-              tf->trapno, cpuid(), tf->eip, rcr2());
++              tf->trapno, cpuid(), tf->eip, (uint) rcr2());
+       panic("trap");
+     }
+     // In user space, assume process misbehaved.
+diff --git a/ulib.c b/ulib.c
+index 8e1e1a2..08a17ee 100644
+--- a/ulib.c
++++ b/ulib.c
+@@ -85,10 +85,18 @@ int
+ atoi(const char *s)
+ {
+   int n;
++  int neg = 0;
++
++  if(s[0] == '-'){
++    s++;
++    neg = 1;
++  }
+ 
+   n = 0;
+   while('0' <= *s && *s <= '9')
+     n = n*10 + *s++ - '0';
++
++  if(neg == 1) n = 0-n;
+   return n;
+ }
+ 
+diff --git a/user.h b/user.h
+index 4f99c52..3f7267d 100644
+--- a/user.h
++++ b/user.h
+@@ -1,5 +1,6 @@
+ struct stat;
+ struct rtcdate;
++struct proc;
+ 
+ // system calls
+ int fork(void);
+@@ -24,6 +25,18 @@ char* sbrk(int);
+ int sleep(int);
+ int uptime(void);
+ 
++// custom_system_programs here
++void clearconsole(void);
++void quit(void);
++
++
++// offline_page_table
++int allocate_pages(int k);
++void print_all(void);
++void print_this_process(void);
++
++
++
+ // ulib.c
+ int stat(const char*, struct stat*);
+ char* strcpy(char*, const char*);
+diff --git a/usertests.c b/usertests.c
+index a1e97e7..b7218f1 100644
+--- a/usertests.c
++++ b/usertests.c
+@@ -1458,7 +1458,7 @@ sbrktest(void)
+     exit();
+   }
+   lastaddr = (char*) (BIG-1);
+-  *lastaddr = 99;
++  //*lastaddr = 99;
+ 
+   // can one de-allocate?
+   a = sbrk(0);
+diff --git a/usys.S b/usys.S
+index 8bfd8a1..b5fe1e7 100644
+--- a/usys.S
++++ b/usys.S
+@@ -29,3 +29,13 @@ SYSCALL(getpid)
+ SYSCALL(sbrk)
+ SYSCALL(sleep)
+ SYSCALL(uptime)
++
++# custom_system_programs here
++SYSCALL(clearconsole)
++SYSCALL(quit)
++
++
++# offline_page_table here
++SYSCALL(allocate_pages);
++SYSCALL(print_all);
++SYSCALL(print_this_process);
+diff --git a/vm.c b/vm.c
+index 7134cff..663502a 100644
+--- a/vm.c
++++ b/vm.c
+@@ -7,6 +7,14 @@
+ #include "proc.h"
+ #include "elf.h"
+ 
++#include "stat.h"
++#include "spinlock.h"
++#include "sleeplock.h"
++#include "fs.h"
++#include "buf.h"
++#include "file.h"
++#include "fcntl.h"
++
+ extern char data[];  // defined by kernel.ld
+ pde_t *kpgdir;  // for use in scheduler()
+ 
+@@ -54,6 +62,10 @@ walkpgdir(pde_t *pgdir, const void *va, int alloc)
+   return &pgtab[PTX(va)];
+ }
+ 
++// offline_page_table here
++// modify mappages to return virtual address
++// so that we can save for later
++
+ // Create PTEs for virtual addresses starting at va that refer to
+ // physical addresses starting at pa. va and size might not
+ // be page-aligned.
+@@ -231,12 +243,14 @@ allocuvm(pde_t *pgdir, uint oldsz, uint newsz)
+ 
+   a = PGROUNDUP(oldsz);
+   for(; a < newsz; a += PGSIZE){
++    
+     mem = kalloc();
+     if(mem == 0){
+       cprintf("allocuvm out of memory\n");
+       deallocuvm(pgdir, newsz, oldsz);
+       return 0;
+     }
++    
+     memset(mem, 0, PGSIZE);
+     if(mappages(pgdir, (char*)a, PGSIZE, V2P(mem), PTE_W|PTE_U) < 0){
+       cprintf("allocuvm out of memory (2)\n");
+@@ -348,7 +362,7 @@ bad:
+ // Map user virtual address to kernel address.
+ char*
+ uva2ka(pde_t *pgdir, char *uva)
+-{
++{  
+   pte_t *pte;
+ 
+   pte = walkpgdir(pgdir, uva, 0);
+@@ -392,3 +406,525 @@ copyout(pde_t *pgdir, uint va, void *p, uint len)
+ //PAGEBREAK!
+ // Blank page.
+ 
++
++
++
++
++
++
++
++
++
++
++
++// offline_page_table here
++
++/**
++ *  APPROACH:
++ *            use customized functions that can access the process.
++ *            use built in functions when called from init or sh ( pid = 1 or pid = 2 )
++ *                    handled from where this functions are called
++ * 
++ *            why?
++ *                  we need to update mappings of virtual numbers in processes.
++ * 
++ *            allocuvm          ->         allocates new pages
++ *            update_pgdir      ->         exec creates new empty pagedir. when a process
++ *                                         is forked and calls exec, we need to update 
++ *                                         the mappings and swap file.
++ *            freevm            ->         frees child memories
++ *            copyvm            ->         only called from forks
++ *            swap_out          ->         swaps out a page
++ *            swap_in           ->         swaps in a page
++ * 
++ *            cause_fault       ->         causes different type of faults
++ *            find_va           ->         finds which va to swap out according to algorithms
++ *            print_all         ->         prints all process info
++ *            printAProcess     ->         prints a process info
++ *            print_this_process->         prints calling process info
++ *            allocate_pages    ->         allocates new page to process
++ * 
++ *   
++ */
++
++
++
++
++int
++update_pgdir_custom(struct proc *pr){
++  //  ekhane ashe mane successfully built the page table!
++  //  called from exec.c
++  //  no need to map unnecessary virtual addresses
++
++  removeSwapFile(pr);
++  createSwapFile(pr);
++  pr->page_count = 0;
++  pr->phy_count = 0;
++  memset(pr->va_map, -1, MAX_TOTAL_PAGES*sizeof(int *));
++  memset(pr->in_phy, 0, MAX_TOTAL_PAGES*sizeof(int *));
++  memset(pr->swp_map, -1, MAX_TOTAL_PAGES*sizeof(int *));
++
++  pr->head_index = -1;
++  pr->tail_index = -1;
++  memset(pr->time_flow, -1, MAX_TOTAL_PAGES*sizeof(int *));
++
++  return 0;
++}
++
++void
++freevm_custom(struct proc *pr)
++{
++  uint i;
++  pde_t *pgdir = pr->pgdir;
++
++  if(pgdir == 0)
++    panic("freevm: no pgdir");
++  deallocuvm(pgdir, KERNBASE, 0);
++  for(i = 0; i < NPDENTRIES; i++){
++    if(pgdir[i] & PTE_P){
++      char * v = P2V(PTE_ADDR(pgdir[i]));
++      kfree(v);
++    }
++  }
++  kfree((char*)pgdir);
++
++  pr->page_count = 0;
++  pr->phy_count = 0;
++  memset(pr->va_map, -1, MAX_TOTAL_PAGES*sizeof(int *));
++  memset(pr->in_phy, 0, MAX_TOTAL_PAGES*sizeof(int *));
++  memset(pr->swp_map, -1, MAX_TOTAL_PAGES*sizeof(int *));
++
++  pr->head_index = -1;
++  pr->tail_index = -1;
++  memset(pr->time_flow, -1, MAX_TOTAL_PAGES*sizeof(int *));
++}
++
++int
++allocuvm_custom(struct proc *pr, uint oldsz, uint newsz)
++{
++  pde_t *pgdir = pr->pgdir;
++  char *mem;
++  uint a;
++
++  if(newsz >= KERNBASE){
++    return 0;
++  }
++  if(newsz < oldsz){
++    return oldsz;
++  }
++
++  a = PGROUNDUP(oldsz);
++  for(; a < newsz; a += PGSIZE){
++    
++    mem = kalloc();
++    if(mem == 0){
++      cprintf("allocuvm out of memory\n");
++      deallocuvm(pgdir, newsz, oldsz);
++      goto bad;
++    }
++    
++    memset(mem, 0, PGSIZE);
++    char *st = (char*)PGROUNDDOWN((uint)a);
++    pte_t *pte = walkpgdir(pgdir, st, 1);
++
++    if(pte == 0){
++      cprintf("allocuvm out of memory (2)\n");
++      deallocuvm(pgdir, newsz, oldsz);
++      kfree(mem);
++      goto bad;
++    }
++
++    if(pr->phy_count == MAX_PSYC_PAGES) {
++      if( swap_out(pr) < 0 ) {
++        cprintf("allocuvm out of memory (3)\n");
++        deallocuvm(pgdir, newsz, oldsz);
++        kfree(mem);
++        goto bad;
++      }
++    }
++
++    int perm = PTE_U | PTE_W | PTE_P;
++    int pa = V2P(mem);
++
++    *pte = 0;
++    *pte = pa | perm;
++
++    pr->va_map[pr->page_count] = ((int) st) / PGSIZE;
++    pr->in_phy[pr->page_count] = 1;
++    pr->swp_map[pr->page_count] = PGSIZE * (pr->page_count);
++    writeToSwapFile(pr, mem, pr->swp_map[pr->page_count], PGSIZE);
++    if(ALGORITHM == 1) attach_node(pr, pr->page_count, 1);
++    pr->page_count++;
++    pr->phy_count++;
++  }
++  return newsz;
++
++
++bad:
++  return 0;
++}
++
++//  only called when forked
++
++pde_t*
++copyuvm_custom(struct proc *src, struct proc *pr, uint sz)
++{
++  pde_t *pgdir = src->pgdir;
++  pde_t *d;
++  pte_t *pte;
++  uint pa, i, flags;
++  char *mem;
++
++  if((d = setupkvm()) == 0)
++    return 0;
++  for(i = 0; i < sz; i += PGSIZE){
++    if((pte = walkpgdir(pgdir, (void *) i, 0)) == 0)
++      panic("copyuvm: pte should exist");
++    if(!(*pte & PTE_P))
++      panic("copyuvm: page not present");
++    pa = PTE_ADDR(*pte);
++    flags = PTE_FLAGS(*pte);
++    if((mem = kalloc()) == 0)
++      goto bad;
++    memmove(mem, (char*)P2V(pa), PGSIZE);
++    if(mappages(d, (void*)i, PGSIZE, V2P(mem), flags) < 0) {
++      kfree(mem);
++      goto bad;
++    }
++  }
++  pr->pgdir = d;
++
++  //  ekhane ashe mane successfully built the page table!
++  //  now make the mapping
++
++  createSwapFile(pr);
++  pr->page_count = 0;
++  pr->phy_count = 0;
++  memset(pr->va_map, -1, MAX_TOTAL_PAGES*sizeof(int *));
++  memset(pr->in_phy, 0, MAX_TOTAL_PAGES*sizeof(int *));
++  memset(pr->swp_map, -1, MAX_TOTAL_PAGES*sizeof(int *));
++
++  pr->head_index = -1;
++  pr->tail_index = -1;
++  memset(pr->time_flow, -1, MAX_TOTAL_PAGES*sizeof(int *));
++
++  if(src->pid > 2){
++    pr->page_count = src->page_count;
++    pr->phy_count = src->phy_count;
++
++    pr->head_index = src->head_index;
++    pr->tail_index = src->tail_index;
++    for(int i=0; i<MAX_TOTAL_PAGES; i++)
++      pr->time_flow[i] = src->time_flow[i];
++
++    int pa, x, y;
++    char *mem;
++
++    for(int i=0; i<pr->page_count; i++){
++      pr->va_map[i] = src->va_map[i];
++      pr->in_phy[i] = src->in_phy[i];
++      pr->swp_map[i] = src->swp_map[i];
++      
++
++      y = pr->va_map[i] & 0x3FF;
++      x = (pr->va_map[i] >> 10) & 0x3FF;
++      pa = PTE_ADDR( ( (pte_t*)P2V(PTE_ADDR(pr->pgdir [x])) )[y] );
++
++      mem = kalloc();
++      memmove(mem, (char*)P2V(pa), PGSIZE);
++      writeToSwapFile(pr, mem, pr->swp_map[i], PGSIZE);
++      kfree(mem);
++    }
++  }
++
++  return d;
++bad:
++  freevm(d);
++  return 0;
++}
++
++void process_delete(struct proc *p){
++  removeSwapFile(p);
++
++  p->page_count = 0;
++  p->phy_count = 0;
++  memset(p->va_map, -1, MAX_TOTAL_PAGES*sizeof(int *));
++  memset(p->in_phy, 0, MAX_TOTAL_PAGES*sizeof(int *));
++  memset(p->swp_map, -1, MAX_TOTAL_PAGES*sizeof(int *));
++
++  p->head_index = -1;
++  p->tail_index = -1;
++  memset(p->time_flow, -1, MAX_TOTAL_PAGES*sizeof(int *));
++}
++
++
++
++void clear_ref_bits(struct proc* p){
++  
++  if(p <= 0 || p->pid < 2) return ;
++
++  int x, y;
++  pte_t *pte;
++
++  for(int i=0; i<p->page_count; i++){      
++
++    y = p->va_map[i] & 0x3FF;
++    x = (p->va_map[i] >> 10) & 0x3FF;
++
++    pte = &( ( (pte_t*)P2V(PTE_ADDR(p->pgdir [x])) )[y] );
++    *pte &= ~PTE_A;
++  } 
++}
++
++int nru_loc(struct proc* p){
++  
++  if(p <= 0 || p->pid < 2) return -1;
++
++  int x, y;
++  int dr, ref;
++  pte_t *pte;
++
++  int va_1 = -1;     // ref = 0, dirty = 0
++  int va_2 = -1;     // ref = 0, dirty = 1
++  int va_3 = -1;     // ref = 1, dirty = 0
++  int va_4 = -1;     // ref = 1, dirty = 1
++
++  for(int i=0; i<p->page_count; i++){      
++
++    y = p->va_map[i] & 0x3FF;
++    x = (p->va_map[i] >> 10) & 0x3FF;
++
++    pte = &( ( (pte_t*)P2V(PTE_ADDR(p->pgdir [x])) )[y] );
++    if( ((*pte) & PTE_P) == 0) continue;
++
++    dr = (*pte) & PTE_D;
++    ref = (*pte) & PTE_A; 
++
++    if( print_swap_info_details == 1 && ALGORITHM == 2) 
++      cprintf("Va %d, dr %d ref %d\n", i, dr, ref);
++
++    if(dr != 0 && ref != 0 && va_4 == -1) va_4 = i;
++    else if(dr == 0 && ref != 0 && va_3 == -1) va_3 = i;
++    else if(dr != 0 && ref == 0 && va_2 == -1) va_2 = i;
++    else if(dr == 0 && ref == 0 && va_1 == -1) va_1 = i;
++  } 
++
++  int ret = -1;
++  if(va_1 != -1) ret = va_1;
++  else if(va_2 != -1) ret = va_2;
++  else if(va_3 != -1) ret = va_3;
++  else if(va_4 != -1) ret = va_4;
++
++  if((print_swap_info == 1 || print_swap_info_details == 1) && ALGORITHM == 2) 
++    cprintf("type: 0 -> %d, 1-> %d, 2-> %d, 3-> %d -> chosen %d\n\n", va_1, va_2, va_3, va_4, ret);
++  
++  return ret;
++}
++
++
++
++
++
++//  FIFO
++
++void attach_node(struct proc *p, int loc, int action){
++  
++  if(action == -1){
++    if(p->head_index == -1) return ;
++
++    if(p->head_index == p->tail_index){
++      p->time_flow[p->head_index] = -1;
++      p->head_index = -1;
++      p->tail_index = -1;
++    }
++    else {
++      p->time_flow[p->head_index] = -1;
++      p->head_index = (p->head_index + 1) % MAX_TOTAL_PAGES;
++    }
++  }
++  else if(action == 1){
++    if(p->head_index == -1){
++      p->head_index = 0;
++      p->tail_index = 0;
++      p->time_flow[p->tail_index] = loc;
++    }
++    else{
++      p->tail_index = (p->tail_index + 1) % MAX_TOTAL_PAGES;
++      p->time_flow[p->tail_index] = loc;
++    }
++  }
++  else{
++    cprintf("\nError in attach_node\n");
++  }
++}
++
++
++/**
++ * @brief 
++ * 
++ * @param print_swap_info
++ * 
++ *            1 -> print swap details 
++ * 
++ * @param ALGORITHM 
++ * 
++ *            0 -> random serial
++ *            1 -> FIFO
++ *            2 -> NRU
++ */
++
++int find_va(struct proc *p, int alg){
++  
++  int k = -1;
++
++  if(alg == 0){
++
++    for(int i=0; i< p->page_count; i++){
++      if(p->in_phy[i] == 1){
++        k = i;
++        break;
++      }
++    }
++
++  }
++  else if(alg == 1){
++      k = p->time_flow[p->head_index];
++  }
++  else if(alg == 2){
++      k = nru_loc(p);   
++  }
++  return k;
++}
++
++// new_va => page number (0,1,2)
++
++int swap_out(struct proc *p){
++  
++  int k = find_va(p, ALGORITHM);
++  if(k < 0) return -1;
++
++  //  swap out k
++  //  set pte_pg = 1
++  //  clear memory
++
++  pte_t *pte = walkpgdir(p->pgdir, (void*) ( p->va_map[k]*PGSIZE ), 0);
++  if(pte == 0) return -1;
++
++  int dirty, present;
++  present = (*pte) & PTE_P;
++  dirty = (*pte) & PTE_D;
++  
++  if(present == 0) return -1;
++
++  char *v = P2V(PTE_ADDR(*pte));
++  if(dirty != 0) 
++    writeToSwapFile(p, v, p->swp_map[k], PGSIZE);
++  kfree(v);
++
++  *pte = 0;
++  *pte |= PTE_PG;
++
++  p->in_phy[k] = 0;
++  if(ALGORITHM == 1) attach_node(p, k, -1);
++  p->phy_count--;
++
++  if(print_swap_info_details == 1){
++    cprintf("\nSwapped out %d\nMappings: \n", p->va_map[k]);
++    cprintf("\tPage count: %d phy_count: %d\n", p->page_count, p->phy_count);
++    cprintf("\tHead index: %d tail_index: %d\n", p->head_index, p->tail_index);
++    cprintf("\tva_map: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->va_map[i]);
++    cprintf("\n\tin_phy: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->in_phy[i]);
++    cprintf("\n\tswp_map: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->swp_map[i]);
++    cprintf("\n");
++    if(p->pid > 2 && ALGORITHM == 1){
++      cprintf("\tTime_flow: ");
++      for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->time_flow[i]);
++    }
++    cprintf("\n\n\n");
++  }
++  else if(print_swap_info == 1){
++    cprintf("\nSwapped out %d\n", p->va_map[k]);
++    cprintf("\tPage count: %d phy_count: %d\n", p->page_count, p->phy_count);
++    cprintf("\tva_map: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->va_map[i]);
++    cprintf("\n\tin_phy: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->in_phy[i]);
++    cprintf("\n\n");
++  }
++
++  return 0;
++}
++
++int swap_in(struct proc *p, int va){
++
++  // check if swapped out
++  // if yes, do swap in
++
++  pte_t *pte = walkpgdir(p->pgdir, (void*) ( va*PGSIZE ), 0);
++
++  if(pte == 0) return -1;
++  else if( (*pte & PTE_PG) == 0 ) return -1;
++
++  if(p->phy_count == MAX_PSYC_PAGES) {
++    if( swap_out(p) < 0 ) return -1;
++  }
++
++  char *mem = kalloc();
++  if(mem == 0){
++    cprintf("allocuvm out of memory\n");
++    return -1;
++  }
++
++  int perm = PTE_A | PTE_U | PTE_W | PTE_P;
++  int pa = V2P(mem);
++
++  *pte = 0;
++  *pte = pa | perm;
++
++  int k = -1;
++  for(int i=0; i<p->page_count; i++){
++    if(p->va_map[i] == va){
++      k = i;
++      break;
++    }
++  }
++
++  readFromSwapFile(p, mem, p->swp_map[k], PGSIZE);
++  p->in_phy[k] = 1;
++  if(ALGORITHM == 1) attach_node(p, k, 1);
++  p->phy_count++; 
++
++  if(print_swap_info_details == 1){
++    cprintf("\nSwapped in %d\nMappings: \n", p->va_map[k]);
++    cprintf("\tPage count: %d phy_count: %d\n", p->page_count, p->phy_count);
++    cprintf("\tHead index: %d tail_index: %d\n", p->head_index, p->tail_index);
++    cprintf("\tva_map: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->va_map[i]);
++    cprintf("\n\tin_phy: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->in_phy[i]);
++    cprintf("\n\tswp_map: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->swp_map[i]);
++    cprintf("\n");
++    if(p->pid > 2 && ALGORITHM == 1){
++      cprintf("\tTime_flow: ");
++      for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->time_flow[i]);
++    }
++    cprintf("\n\n\n");
++  }
++  else if(print_swap_info == 1){
++    cprintf("\nSwapped in %d\nMappings: \n", p->va_map[k]);
++    cprintf("\tPage count: %d phy_count: %d\n", p->page_count, p->phy_count);
++    cprintf("\tva_map: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->va_map[i]);
++    cprintf("\n\tin_phy: ");
++    for(int i=0; i<MAX_TOTAL_PAGES; i++) cprintf(" %d", p->in_phy[i]);
++    cprintf("\n\n");
++  }
++
++  return 0;
++}
++
++

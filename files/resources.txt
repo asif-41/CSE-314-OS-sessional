@@ -1,0 +1,13 @@
+Useful links
+
+http://faculty.salina.k-state.edu/tim/unix_sg/bash/bash.html
+
+
+Self-study
+
+Arrays, sed, cut, find
+
+
+Book
+
+[William_E._Shotts,_Jr.]_The_Linux_Command_Line_A(BookFi)

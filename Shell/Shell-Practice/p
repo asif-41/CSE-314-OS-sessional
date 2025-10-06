@@ -1,0 +1,16 @@
+#!/usr/bin/bash
+
+s="#abc##bcd#cda#"
+IFS="#"
+read -a arr <<< $s
+#readarray -d "#" -t arr <<< $s
+
+echo ${#arr[@]}
+[ "${arr[0]}" = "" ] && echo true || echo false
+
+
+for a in ${arr[@]}
+do
+echo $a
+done
+

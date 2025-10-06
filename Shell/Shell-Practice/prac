@@ -1,0 +1,146 @@
+#!/usr/bin/bash
+
+echo "Enter your name and age:"
+read name age
+
+echo "hello $name($age)"
+echo 'hello $name'
+echo hello \$name
+
+dob=$(( 2021 - $age ))
+dob=`expr 2021 - $age`
+echo "Your birth year: $dob"
+
+echo `expr 1 = 1`
+
+if [ $dob -lt 2005 ] && [ $dob -gt 2000 ]; then
+	echo "You are teen"
+elif [ $dob -le 2000 ]; then
+	echo "You are old"
+else 	echo "You are young"
+fi
+
+if (( $dob < 2005 && $dob > 2000 )); then
+	echo "You are teen"
+elif (( $dob <= 2000 )); then
+	echo "You are old"
+else 	echo "You are young"
+fi
+
+
+str=
+if [ -n $str ]; then echo "Str is not null"
+elif [-z $str]; then echo "Str is null"
+fi
+
+if [ "asif" = $name ]; then echo "naam same"
+fi
+
+file="p"
+if [ -d $file ]; then echo "File is a directory"
+elif [ -e $file ]; then echo "File exists"
+fi
+
+if [ -x $file ]; then echo "Executable file"
+fi
+
+read n
+case $n in
+	`expr 1`) echo "number equal to 1";;
+	$((2))) echo "number equal to 2";;
+	3) echo "number equal to 3";;
+	*) echo "baalsaal number";;
+esac
+
+echo "Command line e dise: $#"
+for var in $*
+do
+	echo $var
+done
+echo $?
+
+for ((i=0; i<10; i++))
+do
+	echo "i multiplied by 10: " $((i*10))
+done
+
+v=0
+while [ $v -lt 10 ]
+do
+	echo "value less than 10: " $v
+	((v = v + 1))
+	v=`expr $v + 1`
+done
+
+v=10
+until ((v == 0))
+do
+	echo "value of v: " $v
+	((v--))
+done
+
+
+
+func(){
+
+	for ((i=0; i<=$#; i++))
+	do
+		echo -n "Variable $i: "
+		eval echo \$$i
+	done
+	
+	return 29
+}
+
+func hehe haha
+v=$?
+
+echo $v
+
+
+
+fileName="inp.txt"
+fileName2="out.txt"
+
+while read line 
+do
+	echo $line >> $fileName2
+done < $fileName
+
+
+#Arrays
+
+a1=(1 2 3 4)
+a2=([1]=4 [2]=3 [3]=2 [4]=1 [0]=0)
+a3[0]=1
+a3[1]=2
+
+declare -a a4
+a4[0]=2
+a4[1]=1
+
+echo ${a1[*]}
+echo ${a2[@]}
+echo
+echo ${a3[0]}
+echo ${a4[1]}
+echo ${a2[0]}
+echo
+echo
+echo ${a2[@]:3}
+echo
+echo
+echo ${a2[@]:1:2}
+echo
+echo
+echo ${#a2}
+echo
+echo
+echo ${#a2[@]}
+
+unset a2[0]
+echo ${#a2[@]}
+echo ${a2[@]}
+
+
+

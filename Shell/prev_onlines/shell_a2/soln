@@ -1,0 +1,40 @@
+#!/usr/bin/bash
+
+working_dir=$(pwd)
+min_page=$1
+declare -a file_path
+v=0
+
+find_files(){
+
+	local cur_dir=$1
+	readarray -t list <<< $(ls $cur_dir)
+	
+	for f in ${list[@]}
+	do
+		if [ -d $f ]; then
+			find_files "$cur_dir/$f"
+		else
+			readarray -d '.' -t bleh <<< $f
+			ext=${bleh[$((${#bleh[@]}-1))]}
+			ext=${ext%$'\n'}
+			
+			
+			if [ "$ext" = "pdf" ]; then
+				file_path[$v]="$cur_dir/$f"	
+				((v++))
+			fi
+		fi
+	done
+}
+
+
+find_files $working_dir
+for path in ${file_path[@]}
+do
+	temp=$(exiftool $path | grep "Page Count")
+	readarray -d ':' -t tt <<< $temp
+	
+	size=${tt[1]}
+	echo $size " " $path
+done

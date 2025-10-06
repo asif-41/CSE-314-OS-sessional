@@ -1,0 +1,61 @@
+#!/usr/bin/bash
+
+declare -a subs
+declare -a rolls
+declare -a nums
+
+
+update_data(){
+
+	roll=$1
+	num=$2
+	sub=$3
+	
+	
+	subkey=`expr 0 - 1`
+	for ((i=0; i<${#subs[@]}; i++))
+	do
+		s=${subs[$i]}
+		if [ "$sub" = "$s" ]; then
+			subKey=$i
+			break
+		fi
+	done
+	
+	
+	rollkey=`expr 0 - 1`
+	for ((i=0; i<${#rolls[@]}; i++))
+	do
+		s=${rolls[$i]}
+		if [ "$roll" = "$s" ]; then
+			rollkey=$i
+			break
+		fi
+	done
+	echo $roll " " $num " " $sub " " $subKey " " $rollKey
+	
+
+}
+
+
+v=0
+while read line
+do
+	subs[$v]=${line%$'\n'}
+	((v++))
+done < "course.txt"
+
+for f in ${subs[@]}
+do
+	ff="$f.txt"
+	
+	while read line
+	do
+		readarray -t data <<< $line
+		roll=${data[0]%$'\n'}
+		num=${data[1]%$'\n'}
+		
+		update_data $roll $num $f		
+	done < $ff
+done
+

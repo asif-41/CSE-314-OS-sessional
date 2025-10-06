@@ -1,0 +1,800 @@
+0 passengers arrived at time 1, total_arrival: 0
+
+0 passengers arrived at time 2, total_arrival: 0
+
+0 passengers arrived at time 3, total_arrival: 0
+
+0 passengers arrived at time 4, total_arrival: 0
+
+1 passengers arrived at time 5, total_arrival: 1
+
+Passenger 1 has arrived at the airport at time 5
+
+Passenger 1 has started self-check in at kiosk 1 at time 5
+
+0 passengers arrived at time 6, total_arrival: 1
+
+0 passengers arrived at time 7, total_arrival: 1
+
+0 passengers arrived at time 8, total_arrival: 1
+
+0 passengers arrived at time 9, total_arrival: 1
+
+0 passengers arrived at time 10, total_arrival: 1
+
+1 passengers arrived at time 11, total_arrival: 2
+
+Passenger 2 has arrived at the airport at time 11
+
+Passenger 2 has started self-check in at kiosk 2 at time 11
+
+0 passengers arrived at time 12, total_arrival: 2
+
+Passenger 1 has finished check in at time 13
+
+0 passengers arrived at time 13, total_arrival: 2
+
+Passenger 1 has started waiting for security check in belt 2 from time 14
+
+Passenger 1 has started the security check at time 14
+
+0 passengers arrived at time 14, total_arrival: 2
+
+0 passengers arrived at time 15, total_arrival: 2
+
+0 passengers arrived at time 16, total_arrival: 2
+
+0 passengers arrived at time 17, total_arrival: 2
+
+0 passengers arrived at time 18, total_arrival: 2
+
+Passenger 2 has finished check in at time 19
+
+1 passengers arrived at time 19, total_arrival: 3
+
+Passenger 3 (VIP)  has arrived at the airport at time 19
+
+Passenger 3 (VIP)  has started self-check in at kiosk 1 at time 19
+
+Passenger 2 has started waiting for security check in belt 2 from time 20
+
+Passenger 2 has started the security check at time 20
+
+0 passengers arrived at time 20, total_arrival: 3
+
+1 passengers arrived at time 21, total_arrival: 4
+
+Passenger 4 has arrived at the airport at time 21
+
+Passenger 4 has started self-check in at kiosk 2 at time 21
+
+0 passengers arrived at time 22, total_arrival: 4
+
+0 passengers arrived at time 23, total_arrival: 4
+
+Passenger 1 has crossed the security check at time 24
+
+0 passengers arrived at time 24, total_arrival: 4
+
+Passenger 1 has started waiting to be boarded at time 25
+
+Passenger 1 has started boarding the plane at time 25
+
+1 passengers arrived at time 25, total_arrival: 5
+
+Passenger 5 has arrived at the airport at time 25
+
+Passenger 5 has started self-check in at kiosk 3 at time 25
+
+0 passengers arrived at time 26, total_arrival: 5
+
+Passenger 3 (VIP)  has finished check in at time 27
+
+0 passengers arrived at time 27, total_arrival: 5
+
+Passenger 3 (VIP)  has started waiting at left stop of vip channel at time 28
+
+Passenger 3 (VIP)  has started moving left to right through vip channel at time 28
+
+0 passengers arrived at time 28, total_arrival: 5
+
+Passenger 4 has finished check in at time 29
+
+0 passengers arrived at time 29, total_arrival: 5
+
+Passenger 2 has crossed the security check at time 30
+
+Passenger 4 has started waiting for security check in belt 1 from time 30
+
+Passenger 4 has started the security check at time 30
+
+0 passengers arrived at time 30, total_arrival: 5
+
+Passenger 2 has started waiting to be boarded at time 31
+
+0 passengers arrived at time 31, total_arrival: 5
+
+1 passengers arrived at time 32, total_arrival: 6
+
+Passenger 6 has arrived at the airport at time 32
+
+Passenger 6 has started self-check in at kiosk 1 at time 32
+
+Passenger 5 has finished check in at time 33
+
+0 passengers arrived at time 33, total_arrival: 6
+
+Passenger 5 has started waiting for security check in belt 1 from time 34
+
+Passenger 5 has started the security check at time 34
+
+0 passengers arrived at time 34, total_arrival: 6
+
+0 passengers arrived at time 35, total_arrival: 6
+
+0 passengers arrived at time 36, total_arrival: 6
+
+Passenger 1 has boarded the plane at time 37
+
+Passenger 2 has started boarding the plane at time 37
+
+0 passengers arrived at time 37, total_arrival: 6
+
+0 passengers arrived at time 38, total_arrival: 6
+
+1 passengers arrived at time 39, total_arrival: 7
+
+Passenger 7 has arrived at the airport at time 39
+
+Passenger 7 has started self-check in at kiosk 2 at time 39
+
+Passenger 4 has crossed the security check at time 40
+
+Passenger 6 has finished check in at time 40
+
+0 passengers arrived at time 40, total_arrival: 7
+
+Passenger 4 has started waiting to be boarded at time 41
+
+Passenger 6 has started waiting for security check in belt 2 from time 41
+
+Passenger 6 has started the security check at time 41
+
+0 passengers arrived at time 41, total_arrival: 7
+
+Passenger 3 (VIP)  has reached right stop of vip channel at time 42
+
+0 passengers arrived at time 42, total_arrival: 7
+
+Passenger 3 (VIP)  has started waiting to be boarded at time 43
+
+0 passengers arrived at time 43, total_arrival: 7
+
+Passenger 5 has crossed the security check at time 44
+
+0 passengers arrived at time 44, total_arrival: 7
+
+Passenger 5 has started waiting to be boarded at time 45
+
+0 passengers arrived at time 45, total_arrival: 7
+
+0 passengers arrived at time 46, total_arrival: 7
+
+Passenger 7 has finished check in at time 47
+
+0 passengers arrived at time 47, total_arrival: 7
+
+Passenger 7 has started waiting for security check in belt 1 from time 48
+
+Passenger 7 has started the security check at time 48
+
+0 passengers arrived at time 48, total_arrival: 7
+
+Passenger 2 has noticed that he lost boarding pass at time 49
+
+Passenger 4 has started boarding the plane at time 49
+
+0 passengers arrived at time 49, total_arrival: 7
+
+Passenger 2 has started waiting at right stop of vip channel at time 50
+
+Passenger 2 has started moving right to left through vip channel at time 50
+
+1 passengers arrived at time 50, total_arrival: 8
+
+Passenger 8 (VIP)  has arrived at the airport at time 50
+
+Passenger 8 (VIP)  has started self-check in at kiosk 1 at time 50
+
+Passenger 6 has crossed the security check at time 51
+
+0 passengers arrived at time 51, total_arrival: 8
+
+Passenger 6 has started waiting to be boarded at time 52
+
+0 passengers arrived at time 52, total_arrival: 8
+
+0 passengers arrived at time 53, total_arrival: 8
+
+0 passengers arrived at time 54, total_arrival: 8
+
+0 passengers arrived at time 55, total_arrival: 8
+
+0 passengers arrived at time 56, total_arrival: 8
+
+0 passengers arrived at time 57, total_arrival: 8
+
+Passenger 7 has crossed the security check at time 58
+
+Passenger 8 (VIP)  has finished check in at time 58
+
+0 passengers arrived at time 58, total_arrival: 8
+
+Passenger 7 has started waiting to be boarded at time 59
+
+Passenger 8 (VIP)  has started waiting at left stop of vip channel at time 59
+
+0 passengers arrived at time 59, total_arrival: 8
+
+0 passengers arrived at time 60, total_arrival: 8
+
+Passenger 4 has boarded the plane at time 61
+
+Passenger 3 (VIP)  has started boarding the plane at time 61
+
+0 passengers arrived at time 61, total_arrival: 8
+
+0 passengers arrived at time 62, total_arrival: 8
+
+1 passengers arrived at time 63, total_arrival: 9
+
+Passenger 9 (VIP)  has arrived at the airport at time 63
+
+Passenger 9 (VIP)  has started self-check in at kiosk 1 at time 63
+
+Passenger 2 has reached special kiosk through vip channel at time 64
+
+Passenger 8 (VIP)  has started moving left to right through vip channel at time 64
+
+0 passengers arrived at time 64, total_arrival: 9
+
+Passenger 2 has started waiting at special kiosk at time 65
+
+Passenger 2 has started check in at special kiosk at time 65
+
+0 passengers arrived at time 65, total_arrival: 9
+
+0 passengers arrived at time 66, total_arrival: 9
+
+1 passengers arrived at time 67, total_arrival: 10
+
+Passenger 10 (VIP)  has arrived at the airport at time 67
+
+Passenger 10 (VIP)  has started self-check in at kiosk 2 at time 67
+
+0 passengers arrived at time 68, total_arrival: 10
+
+0 passengers arrived at time 69, total_arrival: 10
+
+0 passengers arrived at time 70, total_arrival: 10
+
+Passenger 9 (VIP)  has finished check in at time 71
+
+0 passengers arrived at time 71, total_arrival: 10
+
+Passenger 9 (VIP)  has started waiting at left stop of vip channel at time 72
+
+Passenger 9 (VIP)  has started moving left to right through vip channel at time 72
+
+0 passengers arrived at time 72, total_arrival: 10
+
+Passenger 3 (VIP)  has boarded the plane at time 73
+
+Passenger 5 has started boarding the plane at time 73
+
+Passenger 2 finished check in at special kiosk at time 73
+
+1 passengers arrived at time 73, total_arrival: 11
+
+Passenger 11 (VIP)  has arrived at the airport at time 73
+
+Passenger 11 (VIP)  has started self-check in at kiosk 1 at time 73
+
+Passenger 2 has started waiting at left stop of vip channel at time 74
+
+Passenger 2 has started moving left to right through vip channel at time 74
+
+0 passengers arrived at time 74, total_arrival: 11
+
+Passenger 10 (VIP)  has finished check in at time 75
+
+1 passengers arrived at time 75, total_arrival: 12
+
+Passenger 12 (VIP)  has arrived at the airport at time 75
+
+Passenger 12 (VIP)  has started self-check in at kiosk 2 at time 75
+
+Passenger 10 (VIP)  has started waiting at left stop of vip channel at time 76
+
+Passenger 10 (VIP)  has started moving left to right through vip channel at time 76
+
+0 passengers arrived at time 76, total_arrival: 12
+
+0 passengers arrived at time 77, total_arrival: 12
+
+Passenger 8 (VIP)  has reached right stop of vip channel at time 78
+
+0 passengers arrived at time 78, total_arrival: 12
+
+Passenger 8 (VIP)  has started waiting to be boarded at time 79
+
+0 passengers arrived at time 79, total_arrival: 12
+
+1 passengers arrived at time 80, total_arrival: 13
+
+Passenger 13 (VIP)  has arrived at the airport at time 80
+
+Passenger 13 (VIP)  has started self-check in at kiosk 3 at time 80
+
+Passenger 11 (VIP)  has finished check in at time 81
+
+1 passengers arrived at time 81, total_arrival: 14
+
+Passenger 14 has arrived at the airport at time 81
+
+Passenger 14 has started self-check in at kiosk 1 at time 81
+
+Passenger 11 (VIP)  has started waiting at left stop of vip channel at time 82
+
+Passenger 11 (VIP)  has started moving left to right through vip channel at time 82
+
+0 passengers arrived at time 82, total_arrival: 14
+
+Passenger 12 (VIP)  has finished check in at time 83
+
+0 passengers arrived at time 83, total_arrival: 14
+
+Passenger 12 (VIP)  has started waiting at left stop of vip channel at time 84
+
+Passenger 12 (VIP)  has started moving left to right through vip channel at time 84
+
+0 passengers arrived at time 84, total_arrival: 14
+
+Passenger 5 has boarded the plane at time 85
+
+Passenger 6 has started boarding the plane at time 85
+
+0 passengers arrived at time 85, total_arrival: 14
+
+Passenger 9 (VIP)  has reached right stop of vip channel at time 86
+
+0 passengers arrived at time 86, total_arrival: 14
+
+Passenger 9 (VIP)  has started waiting to be boarded at time 87
+
+0 passengers arrived at time 87, total_arrival: 14
+
+Passenger 2 has reached right stop of vip channel at time 88
+
+Passenger 13 (VIP)  has finished check in at time 88
+
+1 passengers arrived at time 88, total_arrival: 15
+
+Passenger 15 (VIP)  has arrived at the airport at time 88
+
+Passenger 15 (VIP)  has started self-check in at kiosk 2 at time 88
+
+Passenger 2 has started waiting to be boarded at time 89
+
+Passenger 14 has finished check in at time 89
+
+Passenger 13 (VIP)  has started waiting at left stop of vip channel at time 89
+
+Passenger 13 (VIP)  has started moving left to right through vip channel at time 89
+
+0 passengers arrived at time 89, total_arrival: 15
+
+Passenger 10 (VIP)  has reached right stop of vip channel at time 90
+
+Passenger 14 has started waiting for security check in belt 1 from time 90
+
+Passenger 14 has started the security check at time 90
+
+0 passengers arrived at time 90, total_arrival: 15
+
+Passenger 10 (VIP)  has started waiting to be boarded at time 91
+
+1 passengers arrived at time 91, total_arrival: 16
+
+Passenger 16 has arrived at the airport at time 91
+
+Passenger 16 has started self-check in at kiosk 1 at time 91
+
+0 passengers arrived at time 92, total_arrival: 16
+
+0 passengers arrived at time 93, total_arrival: 16
+
+0 passengers arrived at time 94, total_arrival: 16
+
+0 passengers arrived at time 95, total_arrival: 16
+
+Passenger 11 (VIP)  has reached right stop of vip channel at time 96
+
+Passenger 15 (VIP)  has finished check in at time 96
+
+0 passengers arrived at time 96, total_arrival: 16
+
+Passenger 6 has boarded the plane at time 97
+
+Passenger 7 has started boarding the plane at time 97
+
+Passenger 11 (VIP)  has started waiting to be boarded at time 97
+
+Passenger 15 (VIP)  has started waiting at left stop of vip channel at time 97
+
+Passenger 15 (VIP)  has started moving left to right through vip channel at time 97
+
+0 passengers arrived at time 97, total_arrival: 16
+
+Passenger 12 (VIP)  has reached right stop of vip channel at time 98
+
+0 passengers arrived at time 98, total_arrival: 16
+
+Passenger 12 (VIP)  has started waiting to be boarded at time 99
+
+Passenger 16 has finished check in at time 99
+
+1 passengers arrived at time 99, total_arrival: 17
+
+Passenger 17 has arrived at the airport at time 99
+
+Passenger 17 has started self-check in at kiosk 1 at time 99
+
+Passenger 14 has crossed the security check at time 100
+
+Passenger 16 has started waiting for security check in belt 1 from time 100
+
+Passenger 16 has started the security check at time 100
+
+0 passengers arrived at time 100, total_arrival: 17
+
+Passenger 14 has started waiting to be boarded at time 101
+
+1 passengers arrived at time 101, total_arrival: 18
+
+Passenger 18 (VIP)  has arrived at the airport at time 101
+
+Passenger 18 (VIP)  has started self-check in at kiosk 2 at time 101
+
+0 passengers arrived at time 102, total_arrival: 18
+
+Passenger 13 (VIP)  has reached right stop of vip channel at time 103
+
+0 passengers arrived at time 103, total_arrival: 18
+
+Passenger 13 (VIP)  has started waiting to be boarded at time 104
+
+0 passengers arrived at time 104, total_arrival: 18
+
+0 passengers arrived at time 105, total_arrival: 18
+
+0 passengers arrived at time 106, total_arrival: 18
+
+Passenger 17 has finished check in at time 107
+
+0 passengers arrived at time 107, total_arrival: 18
+
+Passenger 17 has started waiting for security check in belt 2 from time 108
+
+Passenger 17 has started the security check at time 108
+
+0 passengers arrived at time 108, total_arrival: 18
+
+Passenger 7 has boarded the plane at time 109
+
+Passenger 8 (VIP)  has started boarding the plane at time 109
+
+Passenger 18 (VIP)  has finished check in at time 109
+
+0 passengers arrived at time 109, total_arrival: 18
+
+Passenger 16 has crossed the security check at time 110
+
+Passenger 18 (VIP)  has started waiting at left stop of vip channel at time 110
+
+Passenger 18 (VIP)  has started moving left to right through vip channel at time 110
+
+0 passengers arrived at time 110, total_arrival: 18
+
+Passenger 15 (VIP)  has reached right stop of vip channel at time 111
+
+Passenger 16 has started waiting to be boarded at time 111
+
+0 passengers arrived at time 111, total_arrival: 18
+
+Passenger 15 (VIP)  has started waiting to be boarded at time 112
+
+0 passengers arrived at time 112, total_arrival: 18
+
+0 passengers arrived at time 113, total_arrival: 18
+
+0 passengers arrived at time 114, total_arrival: 18
+
+0 passengers arrived at time 115, total_arrival: 18
+
+0 passengers arrived at time 116, total_arrival: 18
+
+0 passengers arrived at time 117, total_arrival: 18
+
+Passenger 17 has crossed the security check at time 118
+
+1 passengers arrived at time 118, total_arrival: 19
+
+Passenger 19 has arrived at the airport at time 118
+
+Passenger 19 has started self-check in at kiosk 1 at time 118
+
+Passenger 17 has started waiting to be boarded at time 119
+
+0 passengers arrived at time 119, total_arrival: 19
+
+0 passengers arrived at time 120, total_arrival: 19
+
+Passenger 8 (VIP)  has boarded the plane at time 121
+
+Passenger 9 (VIP)  has started boarding the plane at time 121
+
+0 passengers arrived at time 121, total_arrival: 19
+
+0 passengers arrived at time 122, total_arrival: 19
+
+1 passengers arrived at time 123, total_arrival: 20
+
+Passenger 20 (VIP)  has arrived at the airport at time 123
+
+Passenger 20 (VIP)  has started self-check in at kiosk 2 at time 123
+
+Passenger 18 (VIP)  has reached right stop of vip channel at time 124
+
+0 passengers arrived at time 124, total_arrival: 20
+
+Passenger 18 (VIP)  has started waiting to be boarded at time 125
+
+0 passengers arrived at time 125, total_arrival: 20
+
+Passenger 19 has finished check in at time 126
+
+0 passengers arrived at time 126, total_arrival: 20
+
+Passenger 19 has started waiting for security check in belt 2 from time 127
+
+Passenger 19 has started the security check at time 127
+
+0 passengers arrived at time 127, total_arrival: 20
+
+0 passengers arrived at time 128, total_arrival: 20
+
+0 passengers arrived at time 129, total_arrival: 20
+
+0 passengers arrived at time 130, total_arrival: 20
+
+Passenger 20 (VIP)  has finished check in at time 131
+
+0 passengers arrived at time 131, total_arrival: 20
+
+Passenger 20 (VIP)  has started waiting at left stop of vip channel at time 132
+
+Passenger 20 (VIP)  has started moving left to right through vip channel at time 132
+
+0 passengers arrived at time 132, total_arrival: 20
+
+Passenger 9 (VIP)  has boarded the plane at time 133
+
+Passenger 2 has started boarding the plane at time 133
+
+0 passengers arrived at time 133, total_arrival: 20
+
+0 passengers arrived at time 134, total_arrival: 20
+
+0 passengers arrived at time 135, total_arrival: 20
+
+0 passengers arrived at time 136, total_arrival: 20
+
+Passenger 19 has crossed the security check at time 137
+
+0 passengers arrived at time 137, total_arrival: 20
+
+Passenger 19 has started waiting to be boarded at time 138
+
+0 passengers arrived at time 138, total_arrival: 20
+
+0 passengers arrived at time 139, total_arrival: 20
+
+1 passengers arrived at time 140, total_arrival: 21
+
+Passenger 21 (VIP)  has arrived at the airport at time 140
+
+Passenger 21 (VIP)  has started self-check in at kiosk 1 at time 140
+
+0 passengers arrived at time 141, total_arrival: 21
+
+0 passengers arrived at time 142, total_arrival: 21
+
+0 passengers arrived at time 143, total_arrival: 21
+
+0 passengers arrived at time 144, total_arrival: 21
+
+Passenger 2 has noticed that he lost boarding pass at time 145
+
+Passenger 10 (VIP)  has started boarding the plane at time 145
+
+0 passengers arrived at time 145, total_arrival: 21
+
+Passenger 2 has started waiting at right stop of vip channel at time 146
+
+Passenger 20 (VIP)  has reached right stop of vip channel at time 146
+
+Passenger 2 has started moving right to left through vip channel at time 146
+
+0 passengers arrived at time 146, total_arrival: 21
+
+Passenger 20 (VIP)  has started waiting to be boarded at time 147
+
+0 passengers arrived at time 147, total_arrival: 21
+
+Passenger 21 (VIP)  has finished check in at time 148
+
+0 passengers arrived at time 148, total_arrival: 21
+
+Passenger 21 (VIP)  has started waiting at left stop of vip channel at time 149
+
+0 passengers arrived at time 149, total_arrival: 21
+
+0 passengers arrived at time 150, total_arrival: 21
+
+0 passengers arrived at time 151, total_arrival: 21
+
+2 passengers arrived at time 152, total_arrival: 23
+
+Passenger 22 has arrived at the airport at time 152
+
+Passenger 22 has started self-check in at kiosk 1 at time 152
+
+Passenger 23 (VIP)  has arrived at the airport at time 152
+
+Passenger 23 (VIP)  has started self-check in at kiosk 2 at time 152
+
+0 passengers arrived at time 153, total_arrival: 23
+
+0 passengers arrived at time 154, total_arrival: 23
+
+0 passengers arrived at time 155, total_arrival: 23
+
+0 passengers arrived at time 156, total_arrival: 23
+
+Passenger 10 (VIP)  has noticed that he lost boarding pass at time 157
+
+Passenger 11 (VIP)  has started boarding the plane at time 157
+
+0 passengers arrived at time 157, total_arrival: 23
+
+Passenger 10 (VIP)  has started waiting at right stop of vip channel at time 158
+
+0 passengers arrived at time 158, total_arrival: 23
+
+0 passengers arrived at time 159, total_arrival: 23
+
+Passenger 2 has reached special kiosk through vip channel at time 160
+
+Passenger 21 (VIP)  has started moving left to right through vip channel at time 160
+
+Passenger 22 has finished check in at time 160
+
+Passenger 23 (VIP)  has finished check in at time 160
+
+2 passengers arrived at time 160, total_arrival: 25
+
+Passenger 24 has arrived at the airport at time 160
+
+Passenger 24 has started self-check in at kiosk 1 at time 160
+
+Passenger 25 (VIP)  has arrived at the airport at time 160
+
+Passenger 25 (VIP)  has started self-check in at kiosk 2 at time 160
+
+Passenger 2 has started waiting at special kiosk at time 161
+
+Passenger 2 has started check in at special kiosk at time 161
+
+Passenger 23 (VIP)  has started waiting at left stop of vip channel at time 161
+
+Passenger 23 (VIP)  has started moving left to right through vip channel at time 161
+
+Passenger 22 has started waiting for security check in belt 2 from time 161
+
+Passenger 22 has started the security check at time 161
+
+0 passengers arrived at time 161, total_arrival: 25
+
+0 passengers arrived at time 162, total_arrival: 25
+
+0 passengers arrived at time 163, total_arrival: 25
+
+0 passengers arrived at time 164, total_arrival: 25
+
+0 passengers arrived at time 165, total_arrival: 25
+
+0 passengers arrived at time 166, total_arrival: 25
+
+0 passengers arrived at time 167, total_arrival: 25
+
+Passenger 24 has finished check in at time 168
+
+Passenger 25 (VIP)  has finished check in at time 168
+
+0 passengers arrived at time 168, total_arrival: 25
+
+Passenger 11 (VIP)  has boarded the plane at time 169
+
+Passenger 12 (VIP)  has started boarding the plane at time 169
+
+Passenger 2 finished check in at special kiosk at time 169
+
+Passenger 24 has started waiting for security check in belt 2 from time 169
+
+Passenger 24 has started the security check at time 169
+
+Passenger 25 (VIP)  has started waiting at left stop of vip channel at time 169
+
+Passenger 25 (VIP)  has started moving left to right through vip channel at time 169
+
+0 passengers arrived at time 169, total_arrival: 25
+
+Passenger 2 has started waiting at left stop of vip channel at time 170
+
+Passenger 2 has started moving left to right through vip channel at time 170
+
+1 passengers arrived at time 170, total_arrival: 26
+
+Passenger 26 (VIP)  has arrived at the airport at time 170
+
+Passenger 26 (VIP)  has started self-check in at kiosk 1 at time 170
+
+Passenger 22 has crossed the security check at time 171
+
+0 passengers arrived at time 171, total_arrival: 26
+
+Passenger 22 has started waiting to be boarded at time 172
+
+0 passengers arrived at time 172, total_arrival: 26
+
+0 passengers arrived at time 173, total_arrival: 26
+
+Passenger 21 (VIP)  has reached right stop of vip channel at time 174
+
+0 passengers arrived at time 174, total_arrival: 26
+
+Passenger 21 (VIP)  has started waiting to be boarded at time 175
+
+Passenger 23 (VIP)  has reached right stop of vip channel at time 175
+
+0 passengers arrived at time 175, total_arrival: 26
+
+Passenger 23 (VIP)  has started waiting to be boarded at time 176
+
+0 passengers arrived at time 176, total_arrival: 26
+
+0 passengers arrived at time 177, total_arrival: 26
+
+Passenger 26 (VIP)  has finished check in at time 178
+
+0 passengers arrived at time 178, total_arrival: 26
+
+Passenger 24 has crossed the security check at time 179
+
+Passenger 26 (VIP)  has started waiting at left stop of vip channel at time 179
+
+Passenger 26 (VIP)  has started moving left to right through vip channel at time 179
+
+0 passengers arrived at time 179, total_arrival: 26
+
